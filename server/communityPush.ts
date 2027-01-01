@@ -10,7 +10,7 @@ import { isLang, type Lang } from "../shared/languages.ts";
 import { cleanSharedFood } from "../shared/sharedFood.ts";
 import type { PushMessage, PushSubscriptionRow } from "./push.ts";
 
-export const NOTIFY_KINDS = ["message", "comment", "like", "friend_request", "friend_accept", "friend_invite", "moment_reaction"] as const;
+export const NOTIFY_KINDS = ["message", "comment", "like", "friend_request", "friend_accept", "friend_invite", "moment_reaction", "moment_new"] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 
 export function isNotifyKind(value: unknown): value is NotifyKind {
@@ -33,6 +33,9 @@ export interface CommunityDeps {
   blocked(a: string, b: string): Promise<boolean>;
   /** My latest reaction to a moment, with the moment's author. */
   momentReaction(momentId: string, userId: string): Promise<{ emoji: string; created_at: string; author: string } | null>;
+  moment(id: string): Promise<{ author: string; caption: string; food: unknown; created_at: string } | null>;
+  /** Ids of everyone who is friends with this person. */
+  friendsOf(userId: string): Promise<string[]>;
 }
 
 // ---- Texts ------------------------------------------------------------------------------------------
@@ -157,6 +160,8 @@ export async function buildNotification(
       section = "friends";
       break;
     }
+    case "moment_new":
+      return null; // goes to every friend: see buildMomentNotifications
     case "moment_reaction": {
       const r = await deps.momentReaction(id, actor);
       if (!r || !fresh(r.created_at)) return null;
@@ -187,6 +192,52 @@ export async function buildNotification(
       tag: kind === "message" ? `chat-${actor}` : kind === "comment" || kind === "like" ? `post-${kind}-${id}` : kind === "moment_reaction" ? `moment-${id}` : `friend-${actor}`,
     },
   };
+}
+
+// ---- New meal moments (one notification for each friend) ----------------------------------------------
+
+const MOMENT_NEW: Record<Lang, { title: string; body: string }> = {
+  en: { title: "📸 {name} shared a meal moment", body: "Tap to see what they're eating" },
+  vi: { title: "📸 {name} vừa chia sẻ khoảnh khắc bữa ăn", body: "Bấm để xem bạn ấy đang ăn gì" },
+  es: { title: "📸 {name} compartió un momento de comida", body: "Toca para ver qué está comiendo" },
+  pt: { title: "📸 {name} compartilhou um momento de refeição", body: "Toque para ver o que está comendo" },
+  fr: { title: "📸 {name} a partagé un moment repas", body: "Touchez pour voir ce qu'il mange" },
+  de: { title: "📸 {name} hat einen Essensmoment geteilt", body: "Tippe, um zu sehen, was es gibt" },
+  zh: { title: "📸 {name} 分享了一个美食瞬间", body: "点开看看 TA 在吃什么" },
+  ja: { title: "📸 {name}さんがごはんモーメントをシェアしました", body: "タップして何を食べているか見てみよう" },
+  ko: { title: "📸 {name}님이 식사 모먼트를 공유했어요", body: "탭해서 무엇을 먹는지 확인해 보세요" },
+};
+
+/**
+ * Works out the notifications for a moment `actor` just posted: one for each friend who wants
+ * Community notifications, in their language. Empty when there's nothing to send.
+ */
+export async function buildMomentNotifications(deps: CommunityDeps, actor: string, id: string, now = Date.now()): Promise<Notification[]> {
+  const m = await deps.moment(id);
+  if (!m || m.author !== actor || now - Date.parse(m.created_at) >= FRESH_MS) return [];
+  const sender = await deps.profile(actor);
+  if (!sender) return [];
+  const name = sender.display_name || sender.username;
+  const food = m.food && typeof m.food === "object" ? (m.food as { title?: unknown; kcal?: unknown }) : null;
+  const foodText = food && typeof food.title === "string" && food.title.trim() ? `🍽️ ${food.title.trim()}${Number(food.kcal) > 0 ? ` · ${Math.round(Number(food.kcal))} kcal` : ""}` : "";
+  const out: Notification[] = [];
+  for (const friend of await deps.friendsOf(actor)) {
+    if (friend === actor) continue;
+    const recipient = await deps.profile(friend);
+    if (!recipient?.notify || (await deps.blocked(actor, friend))) continue;
+    const lang = isLang(recipient.language) ? recipient.language : "en";
+    const text = MOMENT_NEW[lang];
+    out.push({
+      to: friend,
+      message: {
+        title: text.title.replace("{name}", name),
+        body: preview(m.caption.trim() || foodText || text.body),
+        url: `/?tab=community&section=feed&moment=${actor}`,
+        tag: `moments-${actor}`, // a newer moment from the same friend replaces the old notification
+      },
+    });
+  }
+  return out;
 }
 
 // ---- Supabase-backed deps -------------------------------------------------------------------------------
@@ -226,6 +277,22 @@ export function supabaseCommunityDeps(db: SupabaseClient): CommunityDeps {
           .maybeSingle() as never,
       );
       return row?.moment ? { emoji: row.emoji, created_at: row.created_at, author: row.moment.author } : null;
+    },
+    async moment(id) {
+      const row = await one<{ author: string; caption: string | null; food: unknown; created_at: string }>(
+        db.from("moments").select("author, caption, food, created_at").eq("id", id).maybeSingle() as never,
+      );
+      return row ? { ...row, caption: row.caption ?? "" } : null;
+    },
+    async friendsOf(userId) {
+      const { data, error } = await db
+        .from("friendships")
+        .select("requester, addressee")
+        .eq("status", "accepted")
+        .or(`requester.eq.${userId},addressee.eq.${userId}`)
+        .limit(1000);
+      if (error) throw new Error(error.message);
+      return ((data ?? []) as { requester: string; addressee: string }[]).map((f) => (f.requester === userId ? f.addressee : f.requester));
     },
     async blocked(a, b) {
       const { count, error } = await db

@@ -121,9 +121,14 @@ export async function postMoment(input: { photo: Blob; caption: string; food: Mo
     if (/bucket/i.test(up.error.message)) throw new CommunityError(t("community.notSetUp"));
     throw new CommunityError(t("community.photoFailed", { error: up.error.message }));
   }
-  const { error } = await client.from("moments").insert({ image_path: path, caption: input.caption.trim().slice(0, CAPTION_MAX), food: cleanMomentFood(input.food) });
+  const { data, error } = await client
+    .from("moments")
+    .insert({ image_path: path, caption: input.caption.trim().slice(0, CAPTION_MAX), food: cleanMomentFood(input.food) })
+    .select("id")
+    .single();
   if (error) await client.storage.from(BUCKET).remove([path]);
   fail(error);
+  notify("moment_new", (data as { id: string }).id); // tells my friends
   urls.set(path, { url: URL.createObjectURL(photo), until: Infinity });
   changed();
 }
@@ -191,6 +196,20 @@ export async function cleanupMyExpiredMoments(): Promise<void> {
     await client.from("moments").delete().in("id", rows.map((r) => r.id));
   } catch {
     // try again next time
+  }
+}
+
+// A notification about a friend's new moment opens the app on it.
+export const OPEN_MOMENT_KEY = "foodtrack:openMoment";
+
+/** The friend whose moments a notification asked to open (read once). */
+export function takeMomentToOpen(): string | null {
+  try {
+    const id = sessionStorage.getItem(OPEN_MOMENT_KEY);
+    sessionStorage.removeItem(OPEN_MOMENT_KEY);
+    return id;
+  } catch {
+    return null;
   }
 }
 

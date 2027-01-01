@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildNotification, SentOnce, type CommunityDeps } from "../server/communityPush.ts";
+import { buildMomentNotifications, buildNotification, SentOnce, type CommunityDeps } from "../server/communityPush.ts";
 
 const LEW = "11111111-1111-4111-8111-111111111111";
 const AN = "22222222-2222-4222-8222-222222222222";
@@ -17,11 +17,40 @@ function deps(overrides: Partial<CommunityDeps> = {}): CommunityDeps {
       id === LEW ? { username: "lew", display_name: "Lew", notify: true, language: "vi" } : { username: "an.nguyen", display_name: "An Nguyễn", notify: true, language: "en" },
     blocked: async () => false,
     momentReaction: async (momentId, userId) => (momentId === "mo1" && userId === AN ? { emoji: "😋", created_at: justNow, author: LEW } : null),
+    moment: async (id) => (id === "mo2" ? { author: AN, caption: "", food: { title: "Phở bò", kcal: 450.4 }, created_at: justNow } : null),
+    friendsOf: async () => [LEW],
     ...overrides,
   };
 }
 
 describe("community notifications", () => {
+  it("tells every friend about a new moment, each in their language", async () => {
+    const BINH = "33333333-3333-4333-8333-333333333333";
+    const CHI = "44444444-4444-4444-8444-444444444444";
+    const many = deps({
+      friendsOf: async () => [LEW, BINH, CHI],
+      profile: async (id) =>
+        id === LEW
+          ? { username: "lew", display_name: "Lew", notify: true, language: "vi" }
+          : id === BINH
+            ? { username: "binh", display_name: "Bình", notify: false, language: "vi" } // turned notifications off
+            : { username: id === AN ? "an.nguyen" : "chi", display_name: id === AN ? "An Nguyễn" : "Chi", notify: true, language: "en" },
+    });
+    const notes = await buildMomentNotifications(many, AN, "mo2", NOW);
+    expect(notes).toEqual([
+      { to: LEW, message: { title: "📸 An Nguyễn vừa chia sẻ khoảnh khắc bữa ăn", body: "🍽️ Phở bò · 450 kcal", url: `/?tab=community&section=feed&moment=${AN}`, tag: `moments-${AN}` } },
+      { to: CHI, message: { title: "📸 An Nguyễn shared a meal moment", body: "🍽️ Phở bò · 450 kcal", url: `/?tab=community&section=feed&moment=${AN}`, tag: `moments-${AN}` } },
+    ]);
+    // the caption wins over the food; someone else's moment, old ones and blocked friends get nothing
+    const captioned = deps({ moment: async () => ({ author: AN, caption: "Phở sáng 🍜", food: null, created_at: justNow }) });
+    expect((await buildMomentNotifications(captioned, AN, "mo2", NOW))[0].message.body).toBe("Phở sáng 🍜");
+    expect(await buildMomentNotifications(deps(), LEW, "mo2", NOW)).toEqual([]);
+    expect(await buildMomentNotifications(deps({ moment: async () => ({ author: AN, caption: "", food: null, created_at: "2026-11-09T10:00:00Z" }) }), AN, "mo2", NOW)).toEqual([]);
+    expect(await buildMomentNotifications(deps({ blocked: async () => true }), AN, "mo2", NOW)).toEqual([]);
+    const bare = deps({ moment: async () => ({ author: AN, caption: "", food: null, created_at: justNow }) });
+    expect((await buildMomentNotifications(bare, AN, "mo2", NOW))[0].message.body).toBe("Bấm để xem bạn ấy đang ăn gì");
+  });
+
   it("tells the author of a moment who reacted, and with what", async () => {
     const note = await buildNotification(deps(), AN, "moment_reaction", "mo1", NOW);
     expect(note?.to).toBe(LEW);

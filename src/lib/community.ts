@@ -132,7 +132,7 @@ export async function me(): Promise<string> {
   return id;
 }
 
-type NotifyKind = "message" | "comment" | "like" | "friend_request" | "friend_accept" | "friend_invite" | "moment_reaction";
+type NotifyKind = "message" | "comment" | "like" | "friend_request" | "friend_accept" | "friend_invite" | "moment_reaction" | "moment_new";
 
 /** Tells the server what I just did so it can notify the other person. Best effort: never throws. */
 export function notify(kind: NotifyKind, id: string) {

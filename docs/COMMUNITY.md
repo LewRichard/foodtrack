@@ -156,7 +156,9 @@ friends" on the screen after a scan) to share a photo of what you're eating, wit
 optionally one of today's meals as a tag (name and kcal). Friends watch them full screen: tap to move,
 hold to pause, pull down to close, send a quick emoji (😋 ❤️ 🔥 👏 💪 😮) or reply, which lands in the
 chat with the photo. The author sees who watched and what they sent, gets a notification for reactions,
-and can delete a moment any time. Only friends can see moments, and they disappear after 48 hours.
+and can delete a moment any time. Posting a moment notifies every friend ("📸 An shared a meal moment",
+with the caption or the food); tapping it opens that moment. Each friend hears at most once every two
+hours from the same person. Only friends can see moments, and they disappear after 48 hours.
 
 Run **`supabase/moments.sql`** once (after `community.sql`). Expired moments are hidden straight
 away; their rows and photos are removed by the scheduled reminders job (and by the author's app).

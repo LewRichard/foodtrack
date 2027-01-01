@@ -19,6 +19,7 @@ import {
   photoBlob,
   postMoment,
   reactToMoment,
+  takeMomentToOpen,
   type MomentEmoji,
   type MomentFood,
   type MomentGroup,
@@ -48,7 +49,16 @@ export function MomentStrip({ me }: { me: Profile }) {
   const picker = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
-    loadMoments().then(setGroups, () => setGroups((g) => g ?? [])); // not set up yet: just the "add" bubble
+    loadMoments().then(
+      (list) => {
+        setGroups(list);
+        // Opened from a notification about a friend's new moment: show it straight away.
+        const wanted = takeMomentToOpen();
+        const i = wanted ? list.findIndex((g) => g.author.id === wanted) : -1;
+        if (i >= 0) setWatching(i);
+      },
+      () => setGroups((g) => g ?? []), // not set up yet: just the "add" bubble
+    );
   }, []);
 
   useEffect(() => {

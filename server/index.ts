@@ -10,7 +10,7 @@ import { AnalysisError, analyzeFoodImage, analyzeFoodText, MODEL, SCAN_MODEL, ty
 import { supabaseVerifier } from "./auth.ts";
 import { codeMatches, configFromEnv, cors, limitScans, requireScanAccess, ScanLimiter } from "./guard.ts";
 import { testReminderText } from "../shared/reminders.ts";
-import { buildNotification, isNotifyKind, SentOnce, supabaseCommunityDeps } from "./communityPush.ts";
+import { buildMomentNotifications, buildNotification, isNotifyKind, SentOnce, supabaseCommunityDeps, type Notification } from "./communityPush.ts";
 import { CoachRequestSchema, streamCoachReply } from "./coach.ts";
 import { ReportInputSchema, writeWeeklyReport } from "./report.ts";
 import { PlanRequestSchema, writeMealPlan } from "./mealplan.ts";
@@ -142,6 +142,7 @@ app.post("/api/push/test", async (req, res) => {
 // request); we check it really happened and notify the other person's devices.
 const notifyLimiter = new ScanLimiter(120, 100_000);
 const notified = new SentOnce();
+const momentCooldown = new SentOnce(2 * 60 * 60 * 1000);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 app.post("/api/community/notify", async (req, res) => {
@@ -165,22 +166,30 @@ app.post("/api/community/notify", async (req, res) => {
     return;
   }
   try {
-    const note = await buildNotification(supabaseCommunityDeps(push.db), userId, kind, id);
-    // Each event is announced once (liking, unliking and liking again doesn't send it twice).
-    if (!note || !notified.first(`${kind}:${id}:${userId}`)) {
-      res.json({ sent: 0 });
-      return;
+    const community = supabaseCommunityDeps(push.db);
+    let notes: Notification[];
+    if (kind === "moment_new") {
+      // Every friend hears about a new moment, but at most once every two hours from the same person.
+      notes = notified.first(`${kind}:${id}:${userId}`)
+        ? (await buildMomentNotifications(community, userId, id)).filter((n) => momentCooldown.first(`${userId}:${n.to}`))
+        : [];
+    } else {
+      const note = await buildNotification(community, userId, kind, id);
+      // Each event is announced once (liking, unliking and liking again doesn't send it twice).
+      notes = note && notified.first(`${kind}:${id}:${userId}`) ? [note] : [];
     }
     const deps = supabaseReminderDeps(push.db);
     let sent = 0;
-    for (const sub of await deps.subscriptionsFor(note.to)) {
-      try {
-        await sendPush(sub, { ...note.message, quietWhenOpen: true });
-        sent++;
-      } catch (e) {
-        const status = (e as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) await deps.deleteSubscription(sub.endpoint);
-        else console.error("Community push failed:", e);
+    for (const note of notes) {
+      for (const sub of await deps.subscriptionsFor(note.to)) {
+        try {
+          await sendPush(sub, { ...note.message, quietWhenOpen: true });
+          sent++;
+        } catch (e) {
+          const status = (e as { statusCode?: number }).statusCode;
+          if (status === 404 || status === 410) await deps.deleteSubscription(sub.endpoint);
+          else console.error("Community push failed:", e);
+        }
       }
     }
     res.json({ sent });

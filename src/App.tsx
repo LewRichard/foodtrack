@@ -85,6 +85,8 @@ function tabFromUrl(): Tab {
     if (tab === "community" && section) {
       try {
         sessionStorage.setItem("foodtrack:communitySection", section);
+        const moment = params.get("moment"); // a friend's new meal moment
+        if (moment && /^[0-9a-f-]{36}$/i.test(moment)) sessionStorage.setItem("foodtrack:openMoment", moment);
       } catch {
         // storage unavailable: opens on the feed
       }

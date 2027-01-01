@@ -21,6 +21,7 @@ import { HealthChip, ScoreRing, tierLabel } from "./HealthScore.tsx";
 import ProfilePhoto from "./ProfilePhoto.tsx";
 import { StreakChip } from "./Achievements.tsx";
 import { LewToday } from "./LewCard.tsx";
+import { Journey } from "./Game.tsx";
 import { SaveMealSheet } from "./SavedMeals.tsx";
 import { shareFoodFrom } from "../../shared/sharedFood.ts";
 
@@ -42,6 +43,7 @@ export default function Today({
   onSeeAll,
   onOpenCoach,
   onOpenPlan,
+  onOpenPet,
 }: {
   date: string;
   onDateChange: (d: string) => void;
@@ -50,6 +52,7 @@ export default function Today({
   onSeeAll: () => void;
   onOpenCoach: () => void;
   onOpenPlan: () => void;
+  onOpenPet: () => void;
 }) {
   const state = useAppState();
   const i18n = useI18n();
@@ -145,6 +148,8 @@ export default function Today({
         <MacroCard label={t("nutrient.carbs")} value={total.carbs} goal={goals.carbs} color="var(--carbs)" />
         <MacroCard label={t("nutrient.fat")} value={total.fat} goal={goals.fat} color="var(--fat)" />
       </section>
+
+      <Journey date={date} onAdd={setAdding} onOpenPet={onOpenPet} />
 
       <button className="scan-banner" onClick={onScan}>
         <span className="scan-banner-icon" aria-hidden="true">

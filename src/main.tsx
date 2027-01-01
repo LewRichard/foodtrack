@@ -5,6 +5,7 @@ import { startCloud } from "./lib/cloud.ts";
 import { isNative } from "./lib/native.ts";
 import { startReminders } from "./lib/reminders.ts";
 import { requestPersistentStorage } from "./lib/store.ts";
+import "./game-font.css";
 import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(

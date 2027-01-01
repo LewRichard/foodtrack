@@ -8,7 +8,7 @@ const sign = (body: string, ts: number, secret = SECRET) => `ts=${ts};h1=${creat
 const USER = "11111111-1111-4111-8111-111111111111";
 const sub = (status: string, extra: Record<string, unknown> = {}) => ({
   event_type: "subscription.updated",
-  data: { id: "sub_01", status, customer_id: "ctm_01", custom_data: { user_id: USER }, current_billing_period: { ends_at: "2026-12-11T00:00:00Z" }, ...extra },
+  data: { id: "sub_01", status, customer_id: "ctm_01", custom_data: { user_id: USER }, current_billing_period: { ends_at: "2099-12-11T00:00:00Z" }, ...extra },
 });
 
 describe("verifyPaddleSignature", () => {
@@ -29,7 +29,7 @@ describe("verifyPaddleSignature", () => {
 
 describe("premiumChange", () => {
   it("turns Premium on until the end of the billing period (plus a few days)", () => {
-    expect(premiumChange(sub("active"))).toEqual({ kind: "grant", userId: USER, until: "2026-12-14T00:00:00.000Z", subscriptionId: "sub_01", customerId: "ctm_01" });
+    expect(premiumChange(sub("active"))).toEqual({ kind: "grant", userId: USER, until: "2099-12-14T00:00:00.000Z", subscriptionId: "sub_01", customerId: "ctm_01" });
     expect(premiumChange(sub("trialing"))?.kind).toBe("grant");
     expect(premiumChange(sub("past_due"))?.kind).toBe("grant");
   });

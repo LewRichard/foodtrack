@@ -100,3 +100,17 @@ a friend. They get a card with calories and macros and can add it to today's dia
 combo. Only the food is sent: names, portions, nutrition and an optional small photo, never dates
 or other diary data. Run `supabase/chat-share.sql` once (it also contains chat-photos.sql and
 chat-seen.sql, so it's the only chat file you need).
+
+## Weekly race (XP)
+
+The Leaderboard opens on **Race**: friends run along a track by the XP they earned this week (Monday to Sunday).
+XP is worked out on each device from the diary (`src/lib/game.ts`): 10 per meal logged, +5 for a meal with a health
+score of 8+, +20 for reaching the protein goal, +20 for calories within 90–110% of the goal, +10 for 8 glasses of water and
++15 when breakfast, lunch and dinner are all logged (the daily chest, also worth 20 coins).
+
+The app publishes `week_xp` and `week_start` next to the streak in `public.streaks`, so the existing policies decide who
+can see it. Run **`supabase/game.sql`** once in the SQL Editor to add the two columns. Until then the streak boards keep
+working and the Race tab says the update is needed.
+
+Levels, coins, Lew's growth stages and outfits are all on the device: levels and coins come from the diary, and the coins
+spent on outfits are stored with the rest of the app state.

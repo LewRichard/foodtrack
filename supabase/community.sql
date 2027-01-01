@@ -554,3 +554,18 @@ alter table public.messages add constraint messages_body_check
 alter table public.messages drop constraint if exists messages_food_check;
 alter table public.messages add constraint messages_food_check
   check (food is null or (jsonb_typeof(food) = 'object' and pg_column_size(food) <= 65536));
+
+-- ---------------------------------------------------------------------------------------------
+-- Weekly XP race (same as game.sql)
+-- ---------------------------------------------------------------------------------------------
+
+
+alter table public.streaks add column if not exists week_xp integer not null default 0;
+alter table public.streaks add column if not exists week_start date;
+
+alter table public.streaks drop constraint if exists streaks_week_xp_check;
+alter table public.streaks add constraint streaks_week_xp_check check (week_xp between 0 and 100000);
+
+-- A week can't be published ahead of time.
+alter table public.streaks drop constraint if exists streaks_week_start_check;
+alter table public.streaks add constraint streaks_week_start_check check (week_start is null or week_start <= current_date + 1);

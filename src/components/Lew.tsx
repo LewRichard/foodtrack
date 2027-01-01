@@ -4,7 +4,17 @@
 
 export type LewPose = "wave" | "point" | "think" | "cheer";
 
-export function Lew({ pose = "wave", size = 120, className = "" }: { pose?: LewPose; size?: number; className?: string }) {
+export function Lew({
+  pose = "wave",
+  size = 120,
+  className = "",
+  outfit = null,
+}: {
+  pose?: LewPose;
+  size?: number;
+  className?: string;
+  outfit?: string | null;
+}) {
   return (
     <svg className={`lew lew-${pose} ${className}`} width={size} height={size * 1.06} viewBox="0 0 160 170" aria-hidden="true">
       <defs>
@@ -65,6 +75,7 @@ export function Lew({ pose = "wave", size = 120, className = "" }: { pose?: LewP
         ) : (
           <path d="M68 105 C74 116 86 116 92 105" className="lew-mouth" />
         )}
+        {outfit && <Outfit id={outfit} />}
       </g>
 
       {pose === "think" && (
@@ -89,3 +100,50 @@ const ARM_RIGHT: Record<LewPose, { path: string; hand: [number, number] }> = {
   think: { path: "M120 98 C132 106 136 116 134 124", hand: [134, 126] },
   cheer: { path: "M120 92 C134 80 138 64 136 54", hand: [136, 52] },
 };
+
+/** Lew's accessories from the outfit shop, drawn over the body. */
+function Outfit({ id }: { id: string }) {
+  switch (id) {
+    case "hat": // conical hat
+      return (
+        <g>
+          <path d="M34 50 L80 10 L126 50 Q80 60 34 50 Z" fill="#EFCB7A" stroke="#B9872F" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M57 30 L103 30 M47 40 L113 40" stroke="#D3A651" strokeWidth="2.5" strokeLinecap="round" />
+        </g>
+      );
+    case "beanie":
+      return (
+        <g>
+          <path d="M44 56 Q44 14 80 14 Q116 14 116 56 Z" fill="#F43F7E" />
+          <rect x="40" y="48" width="80" height="14" rx="7" fill="#C81E5B" />
+          <circle cx="80" cy="12" r="9" fill="#FFD1E1" />
+        </g>
+      );
+    case "bow":
+      return (
+        <g>
+          <path d="M104 44 L88 34 L90 56 Z M104 44 L122 34 L120 56 Z" fill="#FF7EB6" stroke="#D94C8E" strokeWidth="2.5" strokeLinejoin="round" />
+          <circle cx="104" cy="45" r="6" fill="#D94C8E" />
+        </g>
+      );
+    case "glasses":
+      return (
+        <g fill="rgb(255 255 255 / 0.22)" stroke="#171513" strokeWidth="4">
+          <circle cx="64" cy="88" r="13" />
+          <circle cx="96" cy="88" r="13" />
+          <path d="M77 86 Q80 83 83 86" fill="none" />
+        </g>
+      );
+    case "crown":
+      return (
+        <g>
+          <path d="M50 48 L54 20 L67 34 L80 12 L93 34 L106 20 L110 48 Z" fill="#FFC43D" stroke="#C98A00" strokeWidth="3" strokeLinejoin="round" />
+          <circle cx="80" cy="36" r="4.5" fill="#F43F7E" />
+          <circle cx="64" cy="40" r="3.5" fill="#38BDF8" />
+          <circle cx="96" cy="40" r="3.5" fill="#38BDF8" />
+        </g>
+      );
+    default:
+      return null;
+  }
+}

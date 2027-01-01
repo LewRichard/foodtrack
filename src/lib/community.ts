@@ -11,6 +11,7 @@ import { actions, getState, onStateChange } from "./store.ts";
 import { streak } from "./achievements.ts";
 import { addDays, todayKey } from "./dates.ts";
 import type { SharedFood } from "../../shared/sharedFood.ts";
+import { weekStart, weekXp } from "./game.ts";
 
 // Community: profiles, friends, posts, comments, likes and chat, all stored in Supabase.
 // Who can see or do what is enforced by the database (supabase/community.sql); this file just asks.
@@ -643,18 +644,51 @@ export async function loadMyStreak(): Promise<StreakRow | null> {
 }
 
 let publishedKey = "";
+let raceColumns = true; // false when supabase/game.sql hasn't been run yet
 
-/** Publishes my streak if it changed since last time. Needs a Community profile. */
+/** My XP this week, in the shape the race stores. */
+export function myWeekSnapshot(today = todayKey()): { week_xp: number; week_start: string } {
+  const s = getState();
+  return { week_xp: Math.min(100000, weekXp({ entries: s.entries, goals: s.goals, water: s.water, burned: s.burned }, today)), week_start: weekStart(today) };
+}
+
+/** Publishes my streak (and my XP this week) if it changed since last time. Needs a Community profile. */
 export async function publishStreak(force = false): Promise<void> {
   if (!myProfile) return;
-  const snapshot = myStreakSnapshot();
+  const snapshot = { ...myStreakSnapshot(), ...(raceColumns ? myWeekSnapshot() : {}) };
   const key = `${myProfile.id}:${JSON.stringify(snapshot)}`;
   if (!force && key === publishedKey) return;
-  const { error } = await (await db())
-    .from("streaks")
-    .upsert({ user_id: myProfile.id, ...snapshot, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+  const client = await db();
+  let { error } = await client.from("streaks").upsert({ user_id: myProfile.id, ...snapshot, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+  if (error && raceColumns && /week_/.test(error.message)) {
+    raceColumns = false; // the race columns don't exist yet: keep the streak board working
+    ({ error } = await client.from("streaks").upsert({ user_id: myProfile.id, ...myStreakSnapshot(), updated_at: new Date().toISOString() }, { onConflict: "user_id" }));
+  }
   fail(error);
   publishedKey = key;
+}
+
+export interface RaceRow {
+  user_id: string;
+  week_xp: number;
+  week_start: string | null;
+  profiles: Profile;
+}
+
+/** Friends' XP this week (and mine), highest first; XP from an earlier week counts as 0. */
+export async function loadRace(friendIds: string[], today = todayKey()): Promise<(RaceRow & { xp: number; rank: number })[]> {
+  const { data, error } = await (await db())
+    .from("streaks")
+    .select("user_id, week_xp, week_start, profiles!streaks_user_id_fkey(id, username, display_name, avatar_path)")
+    .in("user_id", [await me(), ...friendIds]);
+  if (error && /week_/.test(error.message)) throw new Error("race_unavailable");
+  fail(error);
+  const week = weekStart(today);
+  const rows = ((data ?? []) as unknown as RaceRow[])
+    .filter((r) => r.profiles)
+    .map((r) => ({ ...r, xp: r.week_start === week ? r.week_xp : 0 }))
+    .sort((a, b) => b.xp - a.xp);
+  return rows.map((r) => ({ ...r, rank: rows.findIndex((x) => x.xp === r.xp) + 1 }));
 }
 
 /** Keeps my published streak in step with my diary while signed in with a Community profile. */

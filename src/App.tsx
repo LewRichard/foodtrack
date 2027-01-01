@@ -11,6 +11,12 @@ import AuthScreen from "./components/AuthScreen.tsx";
 import { BadgeCelebration } from "./components/Achievements.tsx";
 import Onboarding from "./components/Onboarding.tsx";
 import Guide from "./components/Guide.tsx";
+import { CelebrationHost, LewPet } from "./components/Game.tsx";
+import { shareFoodFrom } from "../shared/sharedFood.ts";
+import { foodOf } from "./lib/store.ts";
+import type { LogEntry } from "./lib/types.ts";
+
+const ShareFoodSheet = lazy(() => import("./components/ShareFood.tsx"));
 import { refreshAlerts, useCommunityAlerts, useStreakPublisher } from "./lib/community.ts";
 import { useHealthSync } from "./lib/health.ts";
 import { usePlanLoader } from "./lib/plan.ts";
@@ -21,7 +27,7 @@ import { watchTheme } from "./lib/theme.ts";
 import { isNative } from "./lib/native.ts";
 import { rememberedEmail } from "./components/Account.tsx";
 
-type Tab = "today" | "history" | "scan" | "community" | "goals" | "profile" | "coach" | "plan";
+type Tab = "today" | "history" | "scan" | "community" | "goals" | "profile" | "coach" | "plan" | "pet";
 
 // Loaded when first opened, so the rest of the app starts faster.
 const Community = lazy(() => import("./components/Community.tsx"));
@@ -86,6 +92,7 @@ function tabFromUrl(): Tab {
 
 export default function App() {
   const [tab, setTab] = useState<Tab>(tabFromUrl);
+  const [sharing, setSharing] = useState<LogEntry[] | null>(null);
   const { t, lang } = useI18n();
 
   const appState = useAppState();
@@ -185,6 +192,7 @@ export default function App() {
             onSeeAll={() => setTab("history")}
             onOpenCoach={() => setTab("coach")}
             onOpenPlan={() => setTab("plan")}
+            onOpenPet={() => setTab("pet")}
           />
         )}
         {tab === "scan" && (
@@ -220,9 +228,19 @@ export default function App() {
           </Suspense>
         )}
         {tab === "profile" && <Profile onEditGoals={() => setTab("goals")} />}
+        {tab === "pet" && <LewPet onBack={() => setTab("today")} onScan={() => setTab("scan")} onCoach={() => setTab("coach")} />}
       </main>
       <PaywallHost />
       {appState.guidePending && <Guide onScan={() => setTab("scan")} />}
+      {!appState.guidePending && <CelebrationHost onShare={cloudEnabled ? setSharing : undefined} />}
+      {sharing && (
+        <Suspense fallback={null}>
+          <ShareFoodSheet
+            food={shareFoodFrom(sharing.map((e) => e.name).join(", ").slice(0, 80), sharing.map(foodOf), sharing.find((e) => e.photo)?.photo)}
+            onClose={() => setSharing(null)}
+          />
+        </Suspense>
+      )}
       <nav className="tabbar" aria-label="Main">
         {TABS.slice(0, 2).map(navButton)}
         <button

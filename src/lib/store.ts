@@ -44,6 +44,9 @@ export interface AppState {
   steps: Record<string, number>; // date -> steps, read from Apple Health (this device only)
   mealPlan: SavedPlan | null; // the latest AI meal plan (this device)
   savedMeals: SavedMeal[]; // combos logged in one tap, most recently used first (this device)
+  coinsSpent: number; // coins spent in Lew's outfit shop (this device)
+  outfits: string[]; // Lew's outfits bought (this device)
+  outfit: string | null; // the outfit Lew is wearing
 }
 
 /** A meal saved to log again in one tap (e.g. "my usual breakfast"). */
@@ -121,6 +124,9 @@ export const INITIAL_STATE: AppState = {
   steps: {},
   mealPlan: null,
   savedMeals: [],
+  coinsSpent: 0,
+  outfits: [],
+  outfit: null,
 };
 
 function load(): AppState {
@@ -253,8 +259,19 @@ export function newId(): string {
 export const actions = {
   addEntries(added: LogEntry[]) {
     const now = Date.now();
+    const before = state;
     const stamped = added.map((e) => ({ ...e, updatedAt: now }));
     setState(markEntriesChanged(withEntries(state, stamped), stamped.map((e) => e.id)));
+    loggedListeners.forEach((l) => l(stamped, before));
+  },
+  /** Buys an outfit for Lew if there are enough coins (the caller checks the balance) and puts it on. */
+  buyOutfit(id: string, price: number) {
+    if (state.outfits.includes(id)) return;
+    setState({ ...state, coinsSpent: state.coinsSpent + price, outfits: [...state.outfits, id], outfit: id });
+  },
+  wearOutfit(id: string | null) {
+    if (id !== null && !state.outfits.includes(id)) return;
+    setState({ ...state, outfit: id });
   },
   updateEntry(id: string, patch: Partial<LogEntry>) {
     const now = Date.now();
@@ -425,6 +442,17 @@ export function latestWeight(weights: Record<string, number>): { date: string; k
 export function devicePrefs(): Pick<AppState, "aiConsent" | "language" | "theme" | "health"> {
   // Apple Health stays linked; it's re-read into whichever account signs in next.
   return { aiConsent: state.aiConsent, language: state.language, theme: state.theme, health: { connected: state.health.connected, lastSync: null } };
+}
+
+type LoggedListener = (added: LogEntry[], before: AppState) => void;
+const loggedListeners = new Set<LoggedListener>();
+
+/** Runs `listener` when food is logged on this device (not when entries arrive from the cloud). */
+export function onLogged(listener: LoggedListener): () => void {
+  loggedListeners.add(listener);
+  return () => {
+    loggedListeners.delete(listener);
+  };
 }
 
 /** Runs `listener` whenever the state changes (used to trigger uploads). */

@@ -23,6 +23,8 @@ import {
   loadConversations,
   loadFeed,
   loadLeaderboard,
+  loadRace,
+  myWeekSnapshot,
   loadMyStreak,
   myGlobalRank,
   myStreakSnapshot,
@@ -1471,7 +1473,7 @@ type Ranked = ReturnType<typeof rankStreaks<StreakRow>>[number];
 function Leaderboard({ me, friendIds, onFindFriends }: { me: Profile; friendIds: string[]; onFindFriends: () => void }) {
   const { t, tp, num } = useI18n();
   const state = useAppState();
-  const [board, setBoard] = useState<"friends" | "global">("friends");
+  const [board, setBoard] = useState<"race" | "friends" | "global">("race");
   const [rows, setRows] = useState<Ranked[] | null>(null);
   const [mine, setMine] = useState<StreakRow | null | undefined>(undefined);
   const [myRank, setMyRank] = useState<number | null>(null);
@@ -1483,6 +1485,7 @@ function Leaderboard({ me, friendIds, onFindFriends }: { me: Profile; friendIds:
 
   const load = useCallback(async () => {
     setError("");
+    if (board === "race") return;
     try {
       await publishStreak();
       const [list, own] = await Promise.all([loadLeaderboard(board, friendKey ? friendKey.split(",") : []), loadMyStreak()]);
@@ -1543,6 +1546,9 @@ function Leaderboard({ me, friendIds, onFindFriends }: { me: Profile; friendIds:
       </section>
 
       <div className="segmented" role="tablist">
+        <button role="tab" aria-selected={board === "race"} className={board === "race" ? "active" : ""} onClick={() => setBoard("race")}>
+          <Icon name="flag" size={16} /> {t("race.tab")}
+        </button>
         <button role="tab" aria-selected={board === "friends"} className={board === "friends" ? "active" : ""} onClick={() => setBoard("friends")}>
           <Icon name="users" size={16} /> {t("lb.friends")}
         </button>
@@ -1551,7 +1557,9 @@ function Leaderboard({ me, friendIds, onFindFriends }: { me: Profile; friendIds:
         </button>
       </div>
 
-      {error && (
+      {board === "race" && <RaceBoard me={me} friendIds={friendIds} onFindFriends={onFindFriends} />}
+
+      {board !== "race" && error && (
         <div className="card">
           <p className="error small">{error}</p>
           <button className="btn" onClick={() => void load()}>
@@ -1560,7 +1568,7 @@ function Leaderboard({ me, friendIds, onFindFriends }: { me: Profile; friendIds:
         </div>
       )}
 
-      {rows === null && !error ? (
+      {board === "race" ? null : rows === null && !error ? (
         <div className="center-page">
           <div className="spinner dark" />
         </div>
@@ -1599,6 +1607,131 @@ function Leaderboard({ me, friendIds, onFindFriends }: { me: Profile; friendIds:
   );
 }
 
+
+const RACE_COLORS = ["#F59E0B", "#2BB35A", "#38BDF8", "#F43F7E", "#8A5CF6", "#FF8A1F"];
+
+/** Friends race along a track by XP earned this week (Monday to Sunday). */
+function RaceBoard({ me, friendIds, onFindFriends }: { me: Profile; friendIds: string[]; onFindFriends: () => void }) {
+  const { t, num } = useI18n();
+  const state = useAppState();
+  const [rows, setRows] = useState<Awaited<ReturnType<typeof loadRace>> | null>(null);
+  const [error, setError] = useState("");
+  const friendKey = friendIds.join(",");
+  const mine = myWeekSnapshot().week_xp;
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      await publishStreak();
+      setRows(await loadRace(friendKey ? friendKey.split(",") : []));
+    } catch (e) {
+      setError(e instanceof Error && e.message === "race_unavailable" ? t("race.unavailable") : message(e));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [friendKey, mine, state.entries.length]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const daysLeft = 7 - ((new Date().getDay() + 6) % 7);
+  const top = Math.max(100, ...(rows ?? []).map((r) => r.xp));
+  const lanes = (rows ?? []).slice(0, 8);
+
+  return (
+    <>
+      <section className="card g-chunk race-head game">
+        <span className="race-badge" aria-hidden="true">
+          <svg width="46" height="50" viewBox="0 0 54 58">
+            <path d="M27 2 L50 12 V30 C50 44 39 53 27 56 C15 53 4 44 4 30 V12z" fill="#FFC43D" stroke="#E0A000" strokeWidth="3" />
+            <path d="M27 14 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#fff" />
+          </svg>
+        </span>
+        <div>
+          <strong>{t("race.title")}</strong>
+          <span className="muted small">{t("race.sub", { n: num(daysLeft) })}</span>
+        </div>
+        <span className="race-mine">
+          <Icon name="zap" size={16} strokeWidth={2.6} /> {num(mine)} XP
+        </span>
+      </section>
+
+      {error && (
+        <div className="card">
+          <p className="error small">{error}</p>
+          <button className="btn" onClick={() => void load()}>
+            {t("community.retry")}
+          </button>
+        </div>
+      )}
+
+      {!error && rows === null && (
+        <div className="center-page">
+          <div className="spinner dark" />
+        </div>
+      )}
+
+      {rows && lanes.length > 0 && (
+        <section className="race-track game" aria-label={t("race.title")}>
+          {lanes.map((r, i) => {
+            const p = r.profiles;
+            const name = p.display_name || p.username;
+            const isMe = r.user_id === me.id;
+            return (
+              <div key={r.user_id} className="race-lane">
+                <span className="race-finish" aria-hidden="true" />
+                <div className={`race-runner ${isMe ? "me" : ""}`} style={{ left: `${8 + (r.xp / top) * 70}%` }}>
+                  <span className="race-av" style={{ background: RACE_COLORS[i % RACE_COLORS.length] }}>
+                    <Avatar name={name} path={p.avatar_path} size="sm" />
+                  </span>
+                  <span className="race-xp">{num(r.xp)}</span>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {rows && rows.length > 0 && (
+        <ol className="card lb-list race-list game">
+          {rows.map((r) => {
+            const p = r.profiles;
+            const isMe = r.user_id === me.id;
+            return (
+              <li key={r.user_id} className={`lb-row ${isMe ? "me" : ""}`}>
+                <span className={`lb-rank ${r.xp > 0 && r.rank <= 3 ? `top top-${r.rank}` : ""}`}>{r.xp > 0 ? r.rank : "–"}</span>
+                <Avatar name={p.display_name || p.username} path={p.avatar_path} size="sm" />
+                <span className="person-name">
+                  <strong>
+                    {p.display_name || p.username}
+                    {isMe && <span className="lb-you"> · {t("lb.you")}</span>}
+                  </strong>
+                </span>
+                <span className={`lb-days ${r.xp === 0 ? "muted" : ""}`}>
+                  <Icon name="zap" size={16} /> {num(r.xp)} XP
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {rows && friendIds.length === 0 && (
+        <LewCard
+          className="lew-empty"
+          pose="point"
+          text={t("race.empty")}
+          actions={
+            <button className="btn small-btn primary" onClick={onFindFriends}>
+              {t("community.findFriends")}
+            </button>
+          }
+        />
+      )}
+      <p className="muted small center">{t("race.how")}</p>
+    </>
+  );
+}
 
 function LeaderRow({ row, isMe }: { row: Ranked; isMe: boolean }) {
   const { t, num } = useI18n();

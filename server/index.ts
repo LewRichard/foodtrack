@@ -384,7 +384,7 @@ app.post("/api/mealplan", requireScanAccess(guard, verifyUser), requirePremium(p
   }
 });
 
-// Chat with Lew, the AI nutritionist (streams the reply). Its own, looser limits than photo scans.
+// Chat with Bino, the AI nutritionist (streams the reply). Its own, looser limits than photo scans.
 const chatLimiter = new ScanLimiter(60, 3000);
 app.post("/api/coach/chat", requireScanAccess(guard, verifyUser), requirePremium(plans), limitScans(chatLimiter), async (req, res) => {
   const parsed = CoachRequestSchema.safeParse(req.body);

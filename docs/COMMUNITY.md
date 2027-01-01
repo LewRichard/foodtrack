@@ -112,5 +112,5 @@ The app publishes `week_xp` and `week_start` next to the streak in `public.strea
 can see it. Run **`supabase/game.sql`** once in the SQL Editor to add the two columns. Until then the streak boards keep
 working and the Race tab says the update is needed.
 
-Levels, coins, Lew's growth stages and outfits are all on the device: levels and coins come from the diary, and the coins
+Levels, coins, Bino's growth stages and outfits are all on the device: levels and coins come from the diary, and the coins
 spent on outfits are stored with the rest of the app state.

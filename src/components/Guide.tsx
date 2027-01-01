@@ -20,8 +20,8 @@ const STEPS: { id: StepId; pose: LewPose }[] = [
 ];
 
 /**
- * Lew's short tour for new accounts, shown once after the welcome questions and replayable from
- * Profile. Lew explains each part of the app in a speech bubble above a small illustration.
+ * Bino's short tour for new accounts, shown once after the welcome questions and replayable from
+ * Profile. Bino explains each part of the app in a speech bubble above a small illustration.
  */
 export default function Guide({ onScan }: { onScan: () => void }) {
   const { t, num } = useI18n();
@@ -135,7 +135,7 @@ export default function Guide({ onScan }: { onScan: () => void }) {
   );
 }
 
-/** The small picture under Lew's bubble for each step. */
+/** The small picture under Bino's bubble for each step. */
 function Art({ step }: { step: StepId }) {
   const { t, num } = useI18n();
   const { goals } = useAppState();

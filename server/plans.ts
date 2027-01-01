@@ -1,5 +1,5 @@
 // Free and Premium plans. Free accounts get a few AI meal logs (photo or description) a day;
-// Premium removes that limit and unlocks chat with Lew, meal plans and the weekly check-in.
+// Premium removes that limit and unlocks chat with Bino, meal plans and the weekly check-in.
 // Usage and Premium live in Supabase (supabase/premium.sql) and only this server can change them.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";

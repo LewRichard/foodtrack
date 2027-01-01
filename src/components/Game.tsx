@@ -152,7 +152,7 @@ function Chest({ open, size = 48 }: { open: boolean; size?: number }) {
   );
 }
 
-// ---- Lew the pet --------------------------------------------------------------------------------
+// ---- Bino the pet --------------------------------------------------------------------------------
 
 const STAGE_LABEL: Record<(typeof LEW_STAGES)[number], MessageKey> = {
   seed: "game.stage.seed",

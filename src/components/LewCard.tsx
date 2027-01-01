@@ -5,7 +5,7 @@ import { lewMood, type DayFacts } from "../lib/lewMood.ts";
 import { Icon } from "./Icon.tsx";
 import { Lew, type LewPose } from "./Lew.tsx";
 
-/** Lew with a speech bubble: used for empty screens and Lew's reactions on the Diary. */
+/** Bino with a speech bubble: used for empty screens and Bino's reactions on the Diary. */
 export function LewCard({
   pose = "wave",
   title,
@@ -39,7 +39,7 @@ export function LewCard({
   );
 }
 
-// ---- Lew's reaction to today on the Diary --------------------------------------------------------
+// ---- Bino's reaction to today on the Diary --------------------------------------------------------
 
 const DISMISS_KEY = "foodtrack:lewDismissed";
 
@@ -51,7 +51,7 @@ function dismissed(): string {
   }
 }
 
-/** Lew's one-line take on the day so far, with a shortcut when one helps. Hidden for the day once closed. */
+/** Bino's one-line take on the day so far, with a shortcut when one helps. Hidden for the day once closed. */
 export function LewToday({ facts, onScan, onCoach }: { facts: DayFacts; onScan: () => void; onCoach: () => void }) {
   const { t, num } = useI18n();
   const [hidden, setHidden] = useState(dismissed);

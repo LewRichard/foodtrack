@@ -1,7 +1,7 @@
 # Choosing the AI model for meal logging
 
 Photo scans and typed/spoken meals are the most frequent AI calls, so they use their own model,
-set with `SCAN_MODEL` (empty = `claude-opus-5-5`). Lew, meal plans and weekly reports always use
+set with `SCAN_MODEL` (empty = `claude-opus-5-5`). Bino, meal plans and weekly reports always use
 Opus 5.5. `/api/health` shows both (`model`, `scanModel`).
 
 Rough cost per photo scan (prices per million tokens: Opus 5.5 $4 in / $20 out,

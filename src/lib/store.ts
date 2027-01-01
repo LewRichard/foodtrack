@@ -37,16 +37,16 @@ export interface AppState {
   communityPush: boolean; // this device gets Community notifications (reset on sign-out)
   reports: Record<string, SavedReport>; // AI weekly check-ins on this device, by the week's last day
   onboardingSkipped: boolean; // chose "skip" on the welcome questions (this device)
-  guidePending: boolean; // show Lew's welcome guide (after the welcome questions, or replayed from Profile)
+  guidePending: boolean; // show Bino's welcome guide (after the welcome questions, or replayed from Profile)
   seenBadges: string[] | null; // badges already celebrated on this device (null = not set up yet)
-  coachChat: CoachMessage[]; // conversation with Lew, the AI nutritionist (this device)
+  coachChat: CoachMessage[]; // conversation with Bino, the AI nutritionist (this device)
   health: { connected: boolean; lastSync: number | null }; // Apple Health link (iPhone app, this device)
   steps: Record<string, number>; // date -> steps, read from Apple Health (this device only)
   mealPlan: SavedPlan | null; // the latest AI meal plan (this device)
   savedMeals: SavedMeal[]; // combos logged in one tap, most recently used first (this device)
-  coinsSpent: number; // coins spent in Lew's outfit shop (this device)
-  outfits: string[]; // Lew's outfits bought (this device)
-  outfit: string | null; // the outfit Lew is wearing
+  coinsSpent: number; // coins spent in Bino's outfit shop (this device)
+  outfits: string[]; // Bino's outfits bought (this device)
+  outfit: string | null; // the outfit Bino is wearing
 }
 
 /** A meal saved to log again in one tap (e.g. "my usual breakfast"). */
@@ -264,7 +264,7 @@ export const actions = {
     setState(markEntriesChanged(withEntries(state, stamped), stamped.map((e) => e.id)));
     loggedListeners.forEach((l) => l(stamped, before));
   },
-  /** Buys an outfit for Lew if there are enough coins (the caller checks the balance) and puts it on. */
+  /** Buys an outfit for Bino if there are enough coins (the caller checks the balance) and puts it on. */
   buyOutfit(id: string, price: number) {
     if (state.outfits.includes(id)) return;
     setState({ ...state, coinsSpent: state.coinsSpent + price, outfits: [...state.outfits, id], outfit: id });

@@ -1,4 +1,4 @@
-// Lew, FoodTrack's AI nutritionist, drawn as a small friendly character: a round green body with a
+// Bino, FoodTrack's AI nutritionist, drawn as a small friendly character: a round green body with a
 // leaf on top. Poses let the guide point at things or celebrate. Pure SVG, so it stays sharp and
 // follows the theme without image files.
 
@@ -101,7 +101,7 @@ const ARM_RIGHT: Record<LewPose, { path: string; hand: [number, number] }> = {
   cheer: { path: "M120 92 C134 80 138 64 136 54", hand: [136, 52] },
 };
 
-/** Lew's accessories from the outfit shop, drawn over the body. */
+/** Bino's accessories from the outfit shop, drawn over the body. */
 function Outfit({ id }: { id: string }) {
   switch (id) {
     case "hat": // conical hat

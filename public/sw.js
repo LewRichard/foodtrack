@@ -1,5 +1,5 @@
 // Minimal offline support: cache the app shell, always go to the network for the API.
-const CACHE = "foodtrack-v4";
+const CACHE = "foodtrack-v5";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon.svg", "/manifest.webmanifest"])));

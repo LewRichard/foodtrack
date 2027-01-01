@@ -8,7 +8,7 @@ export const MODEL = "claude-opus-5-5";
 
 /**
  * The model for photo and text logging, the most frequent AI calls. Set SCAN_MODEL (e.g.
- * "claude-haiku-5-5") to use a cheaper model there; Lew, meal plans and reports keep MODEL.
+ * "claude-haiku-5-5") to use a cheaper model there; Bino, meal plans and reports keep MODEL.
  */
 export const SCAN_MODEL = (process.env.SCAN_MODEL ?? "").trim() || MODEL;
 

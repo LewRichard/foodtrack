@@ -35,7 +35,7 @@ function Brackets({ tone = "orange" }: { tone?: "orange" | "sun" }) {
 
 /**
  * The photo camera: a full-screen live preview with the scan frame, the meal it logs to, a tip
- * from Lew, the other ways to log as modes, and a big shutter.
+ * from Bino, the other ways to log as modes, and a big shutter.
  */
 export function CameraCapture({
   note,
@@ -123,7 +123,7 @@ export function CameraCapture({
     };
   }, [facing]);
 
-  // Lew's tips take turns.
+  // Bino's tips take turns.
   useEffect(() => {
     const id = setInterval(() => setTip((n) => (n + 1) % TIPS.length), 7000);
     return () => clearInterval(id);
@@ -308,7 +308,7 @@ export function progressAt(ms: number): number {
 
 /**
  * While the AI looks at the photo: the photo with a sweeping scan line, then what it found; below,
- * Lew walks through the steps with a progress bar and a nutrition fact.
+ * Bino walks through the steps with a progress bar and a nutrition fact.
  */
 export function Analyzing({ image, result, onCancel }: { image: PreparedImage; result: AnalysisResult | null; onCancel: () => void }) {
   const { t, num } = useI18n();

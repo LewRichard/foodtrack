@@ -1,4 +1,4 @@
-// What Lew says on the Diary today: one short reaction to how the day is going. Pure, so it's tested.
+// What Bino says on the Diary today: one short reaction to how the day is going. Pure, so it's tested.
 
 import type { Goals, Nutrients } from "../../shared/nutrition.ts";
 import type { LewPose } from "../components/Lew.tsx";

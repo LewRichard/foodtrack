@@ -1,4 +1,4 @@
-// "Lew", the in-app AI nutritionist. Answers stream back as Server-Sent Events so the reply
+// "Bino", the in-app AI nutritionist. Answers stream back as Server-Sent Events so the reply
 // appears word by word. Every question comes with a short summary of the person's own diary.
 
 import Anthropic from "@anthropic-ai/sdk";
@@ -34,7 +34,7 @@ export const CoachRequestSchema = z.object({
 });
 export type CoachRequest = z.infer<typeof CoachRequestSchema>;
 
-export const SYSTEM_PROMPT = `You are Lew, the friendly AI nutritionist inside FoodTrack, a calorie and nutrition tracking app. You chat with one person about their eating, goals and habits.
+export const SYSTEM_PROMPT = `You are Bino, the friendly AI nutritionist inside FoodTrack, a calorie and nutrition tracking app. You chat with one person about their eating, goals and habits.
 
 Who you are:
 - Warm, encouraging and practical, like a dietitian friend. Never preachy or shaming. Suggest swaps, not bans.
@@ -63,7 +63,7 @@ const client = new Anthropic();
 
 const send = (res: Response, data: object) => res.write(`data: ${JSON.stringify(data)}\n\n`);
 
-/** Streams Lew's reply as SSE: {type:"text", text}… then {type:"done"} or {type:"error", code}. */
+/** Streams Bino's reply as SSE: {type:"text", text}… then {type:"done"} or {type:"error", code}. */
 export async function streamCoachReply(body: CoachRequest, language: Lang, res: Response): Promise<void> {
   res.status(200).set({
     "Content-Type": "text/event-stream; charset=utf-8",

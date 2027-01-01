@@ -10,7 +10,7 @@ import { PremiumLock } from "./Premium.tsx";
 
 const SUGGESTIONS: MessageKey[] = ["coach.ask1", "coach.ask2", "coach.ask3", "coach.ask4"];
 
-/** Chat with Lew, the AI nutritionist. */
+/** Chat with Bino, the AI nutritionist. */
 export default function Coach({ onBack, onSignIn }: { onBack: () => void; onSignIn: () => void }) {
   const { t, lang } = useI18n();
   const { coachChat } = useAppState();
@@ -82,7 +82,7 @@ export default function Coach({ onBack, onSignIn }: { onBack: () => void; onSign
           <Lew pose="wave" size={34} />
         </span>
         <div className="coach-title">
-          <strong>Lew</strong>
+          <strong>Bino</strong>
           <span className="muted small">{streaming !== null ? t("coach.typing") : t("coach.role")}</span>
         </div>
         {coachChat.length > 0 && (

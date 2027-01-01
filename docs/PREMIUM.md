@@ -4,7 +4,7 @@
 |---|---|---|
 | AI meal logs (photo or description) | 5 a day | Unlimited |
 | Barcode scans, manual entries, everything else | ✓ | ✓ |
-| Chat with Lew | — | ✓ |
+| Chat with Bino | — | ✓ |
 | AI meal plans + shopping list | — | ✓ |
 | AI weekly check-in | — | ✓ |
 

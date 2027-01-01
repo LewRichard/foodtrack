@@ -1,4 +1,4 @@
-// What Lew, the AI nutritionist, gets to know about the person with each message.
+// What Bino, the AI nutritionist, gets to know about the person with each message.
 
 import type { ChatTurn } from "./api.ts";
 import { todayKey } from "./dates.ts";

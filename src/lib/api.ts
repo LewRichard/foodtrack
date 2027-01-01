@@ -124,7 +124,7 @@ export interface ChatTurn {
 }
 
 /**
- * Sends the conversation to Lew and calls `onText` with each piece of the reply as it arrives
+ * Sends the conversation to Bino and calls `onText` with each piece of the reply as it arrives
  * (Server-Sent Events). Resolves when the reply is complete.
  */
 export async function streamCoach(

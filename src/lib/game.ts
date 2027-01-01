@@ -1,6 +1,6 @@
-// The game layer: XP, levels, coins, Lew's growth and the weekly race. Everything is worked out
+// The game layer: XP, levels, coins, Bino's growth and the weekly race. Everything is worked out
 // from the diary itself (meals, water, goals), so it follows the account to every device and
-// can't drift out of step. Only coins spent on Lew's outfits are stored separately.
+// can't drift out of step. Only coins spent on Bino's outfits are stored separately.
 
 import { sumNutrients, type Goals } from "../../shared/nutrition.ts";
 import { addDays, todayKey } from "./dates.ts";
@@ -106,7 +106,7 @@ export function levelFor(xp: number): LevelInfo {
   return { level, into: rest, need, pct: Math.round((rest / need) * 100) };
 }
 
-/** Lew grows with your level: seed, sprout, sapling, leafy, in bloom. */
+/** Bino grows with your level: seed, sprout, sapling, leafy, in bloom. */
 export const LEW_STAGES = ["seed", "sprout", "sapling", "leafy", "bloom"] as const;
 export type LewStage = (typeof LEW_STAGES)[number];
 const STAGE_FROM = [1, 3, 6, 10, 15]; // level each stage starts at
@@ -156,7 +156,7 @@ export function proteinCombo(s: GameInput, today = todayKey()): number {
   return n;
 }
 
-// ---- Lew's outfits, bought with coins -------------------------------------------------------------
+// ---- Bino's outfits, bought with coins -------------------------------------------------------------
 
 export const OUTFITS = [
   { id: "hat", price: 60 }, // conical hat

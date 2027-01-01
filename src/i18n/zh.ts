@@ -482,6 +482,8 @@ const zh: Messages = {
   "crop.title": "裁剪照片",
   "crop.hint": "拖动可移动，双指缩放、滚动或使用滑块可放大缩小。",
   "crop.zoom": "缩放",
+  "crop.shape": "比例",
+  "crop.original": "原图",
   "crop.use": "使用照片",
   "crop.unreadable": "无法打开这张照片，请换一张试试。",
   "community.editProfile": "编辑资料",

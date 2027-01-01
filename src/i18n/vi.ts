@@ -486,6 +486,8 @@ const vi: Messages = {
   "crop.title": "Cắt ảnh",
   "crop.hint": "Kéo để di chuyển. Chụm hai ngón tay, cuộn chuột hoặc dùng thanh trượt để phóng to.",
   "crop.zoom": "Thu phóng",
+  "crop.shape": "Tỉ lệ",
+  "crop.original": "Gốc",
   "crop.use": "Dùng ảnh này",
   "crop.unreadable": "Không mở được ảnh này. Hãy thử ảnh khác.",
   "community.editProfile": "Sửa hồ sơ",

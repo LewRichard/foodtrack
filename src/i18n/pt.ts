@@ -487,6 +487,8 @@ const pt: Messages = {
   "crop.title": "Recortar foto",
   "crop.hint": "Arraste para mover. Faça pinça, role ou use o controle para dar zoom.",
   "crop.zoom": "Zoom",
+  "crop.shape": "Formato",
+  "crop.original": "Original",
   "crop.use": "Usar foto",
   "crop.unreadable": "Não foi possível abrir esta foto. Tente outra.",
   "community.editProfile": "Editar perfil",

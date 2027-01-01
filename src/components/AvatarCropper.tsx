@@ -3,8 +3,14 @@ import { createPortal } from "react-dom";
 import { useI18n } from "../i18n/index.ts";
 import Sheet from "./Sheet.tsx";
 
-const OUTPUT = 320; // saved photo size (px)
+const AVATAR_OUTPUT = 320; // saved profile photo size (px)
 const MAX_ZOOM = 4;
+const MAX_FRAME = 320; // the frame's longest side on screen (px)
+
+/** Shapes a photo can be cut to. "original" keeps the photo's own shape. */
+export type CropAspect = "square" | "portrait" | "landscape" | "original";
+const ASPECT_RATIO: Record<Exclude<CropAspect, "original">, number> = { square: 1, portrait: 4 / 5, landscape: 16 / 9 };
+const ASPECT_LABEL: Record<CropAspect, string> = { square: "1:1", portrait: "4:5", landscape: "16:9", original: "" };
 
 interface Pos {
   x: number; // image's top-left corner inside the frame (px, ≤ 0)
@@ -13,15 +19,30 @@ interface Pos {
 }
 
 /**
- * Lets someone pick the part of a photo to use as their profile photo: drag to move, pinch, scroll
- * or use the slider to zoom. The circle shows how it will look; the saved photo is the full square.
+ * Lets someone pick the part of a photo to keep: drag to move, pinch, scroll or use the slider to zoom.
+ * By default it makes a square profile photo (shown in a circle). Given `aspects`, it crops post photos
+ * instead, with a choice of shapes, and saves up to `maxEdge` pixels on the longest side.
  */
-export default function AvatarCropper({ file, onCancel, onDone }: { file: Blob; onCancel: () => void; onDone: (photo: Blob) => void }) {
+export default function AvatarCropper({
+  file,
+  onCancel,
+  onDone,
+  aspects,
+  maxEdge = AVATAR_OUTPUT,
+}: {
+  file: Blob;
+  onCancel: () => void;
+  onDone: (photo: Blob) => void;
+  aspects?: CropAspect[];
+  maxEdge?: number;
+}) {
   const { t } = useI18n();
   const frameRef = useRef<HTMLDivElement>(null);
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
   const [url, setUrl] = useState("");
-  const [frame, setFrame] = useState(280);
+  const [room, setRoom] = useState(280); // width available for the frame
+  const round = !aspects;
+  const [aspect, setAspect] = useState<CropAspect>(aspects?.[0] ?? "square");
   const [pos, setPos] = useState<Pos>({ x: 0, y: 0, zoom: 1 });
   const [error, setError] = useState("");
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -57,12 +78,16 @@ export default function AvatarCropper({ file, onCancel, onDone }: { file: Blob; 
   // The frame is as wide as the sheet allows (max 320 px).
   useEffect(() => {
     const el = frameRef.current?.parentElement;
-    if (el) setFrame(Math.min(320, Math.floor(el.clientWidth)));
+    if (el) setRoom(Math.min(MAX_FRAME, Math.floor(el.clientWidth)));
   }, [bitmap]);
 
   const w = bitmap?.width ?? 1;
   const h = bitmap?.height ?? 1;
-  const baseScale = frame / Math.min(w, h);
+  // The frame's shape, fitted inside room × MAX_FRAME.
+  const ratio = aspect === "original" ? w / h : ASPECT_RATIO[aspect];
+  const frameW = Math.round(ratio >= 1 ? room : Math.min(room, MAX_FRAME * ratio));
+  const frameH = Math.round(frameW / ratio);
+  const baseScale = Math.max(frameW / w, frameH / h); // at zoom 1 the photo just covers the frame
 
   /** Keeps the photo covering the whole frame. */
   function clamp(p: Pos): Pos {
@@ -70,20 +95,20 @@ export default function AvatarCropper({ file, onCancel, onDone }: { file: Blob; 
     const scale = baseScale * zoom;
     return {
       zoom,
-      x: Math.min(0, Math.max(frame - w * scale, p.x)),
-      y: Math.min(0, Math.max(frame - h * scale, p.y)),
+      x: Math.min(0, Math.max(frameW - w * scale, p.x)),
+      y: Math.min(0, Math.max(frameH - h * scale, p.y)),
     };
   }
 
-  // Start centred whenever the photo or frame size changes.
+  // Start centred whenever the photo or frame changes.
   useEffect(() => {
     if (!bitmap) return;
-    const scale = frame / Math.min(bitmap.width, bitmap.height);
-    setPos({ zoom: 1, x: (frame - bitmap.width * scale) / 2, y: (frame - bitmap.height * scale) / 2 });
-  }, [bitmap, frame]);
+    setPos({ zoom: 1, x: (frameW - bitmap.width * baseScale) / 2, y: (frameH - bitmap.height * baseScale) / 2 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bitmap, frameW, frameH]);
 
   /** Zooms keeping the point (cx, cy) of the frame where it is. */
-  function zoomTo(zoom: number, cx = frame / 2, cy = frame / 2) {
+  function zoomTo(zoom: number, cx = frameW / 2, cy = frameH / 2) {
     setPos((p) => {
       const old = baseScale * p.zoom;
       const next = baseScale * Math.min(MAX_ZOOM, Math.max(1, zoom));
@@ -144,13 +169,19 @@ export default function AvatarCropper({ file, onCancel, onDone }: { file: Blob; 
   function save() {
     if (!bitmap) return;
     const scale = baseScale * pos.zoom;
-    const side = frame / scale; // the square of the photo inside the frame, in photo pixels
+    // The part of the photo inside the frame, in photo pixels.
+    const sw = Math.min(w, frameW / scale);
+    const sh = Math.min(h, frameH / scale);
+    const sx = Math.max(0, -pos.x / scale);
+    const sy = Math.max(0, -pos.y / scale);
+    const shrink = Math.min(1, maxEdge / Math.max(sw, sh));
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = Math.round(Math.min(OUTPUT, side));
+    canvas.width = Math.max(1, Math.round(sw * shrink));
+    canvas.height = Math.max(1, Math.round(sh * shrink));
     const ctx = canvas.getContext("2d");
     if (!ctx) return setError(t("crop.unreadable"));
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(bitmap, -pos.x / scale, -pos.y / scale, side, side, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
     canvas.toBlob((blob) => (blob ? onDone(blob) : setError(t("crop.unreadable"))), "image/jpeg", 0.9);
   }
 
@@ -164,10 +195,20 @@ export default function AvatarCropper({ file, onCancel, onDone }: { file: Blob; 
           <p className="error">{error}</p>
         ) : (
           <>
+            {aspects && aspects.length > 1 && (
+              <div className="segmented cropper-aspects" role="radiogroup" aria-label={t("crop.shape")}>
+                {aspects.map((a) => (
+                  <button key={a} role="radio" aria-checked={aspect === a} className={aspect === a ? "active" : ""} onClick={() => setAspect(a)}>
+                    <span className={`aspect-glyph ${a}`} aria-hidden="true" />
+                    {a === "original" ? t("crop.original") : ASPECT_LABEL[a]}
+                  </button>
+                ))}
+              </div>
+            )}
             <div
               ref={frameRef}
               className="cropper"
-              style={{ width: frame, height: frame }}
+              style={{ width: frameW, height: frameH }}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
@@ -186,7 +227,7 @@ export default function AvatarCropper({ file, onCancel, onDone }: { file: Blob; 
                   style={{ width: w, height: h, transform: `translate(${pos.x}px, ${pos.y}px) scale(${scale})` }}
                 />
               )}
-              <div className="cropper-mask" aria-hidden="true" />
+              <div className={`cropper-mask ${round ? "" : "rect"}`} aria-hidden="true" />
               {!bitmap && <div className="spinner dark center-spinner" />}
             </div>
             <p className="muted small center">{t("crop.hint")}</p>

@@ -481,6 +481,8 @@ const ko: Messages = {
   "crop.title": "사진 자르기",
   "crop.hint": "드래그해서 이동하고, 두 손가락·스크롤·슬라이더로 확대/축소하세요.",
   "crop.zoom": "확대/축소",
+  "crop.shape": "비율",
+  "crop.original": "원본",
   "crop.use": "이 사진 사용",
   "crop.unreadable": "이 사진을 열 수 없어요. 다른 사진을 선택하세요.",
   "community.editProfile": "프로필 편집",

@@ -486,6 +486,8 @@ const de: Messages = {
   "crop.title": "Foto zuschneiden",
   "crop.hint": "Ziehen zum Verschieben. Mit zwei Fingern, Scrollen oder dem Regler zoomen.",
   "crop.zoom": "Zoom",
+  "crop.shape": "Format",
+  "crop.original": "Original",
   "crop.use": "Foto verwenden",
   "crop.unreadable": "Dieses Foto lässt sich nicht öffnen. Versuch ein anderes.",
   "community.editProfile": "Profil bearbeiten",

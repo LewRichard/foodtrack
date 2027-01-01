@@ -481,6 +481,8 @@ const ja: Messages = {
   "crop.title": "写真を切り抜く",
   "crop.hint": "ドラッグで移動、ピンチ・スクロール・スライダーで拡大縮小できます。",
   "crop.zoom": "ズーム",
+  "crop.shape": "比率",
+  "crop.original": "元の比率",
   "crop.use": "この写真を使う",
   "crop.unreadable": "この写真を開けませんでした。別の写真をお試しください。",
   "community.editProfile": "プロフィールを編集",

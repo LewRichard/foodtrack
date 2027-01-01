@@ -819,16 +819,21 @@ function Composer({ onClose, onPosted }: { onClose: () => void; onPosted: (p: Po
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
   const summary = todaySummary();
 
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo.url)), [photo]);
 
-  async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+  function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (file) setCropping(file); // choose the part to post first
+  }
+
+  async function takeCropped(cropped: Blob) {
+    setCropping(null);
     try {
-      const blob = await photoForUpload(file);
+      const blob = await photoForUpload(cropped);
       setPhoto({ blob, url: URL.createObjectURL(blob) });
     } catch (err) {
       setError(message(err));
@@ -880,6 +885,15 @@ function Composer({ onClose, onPosted }: { onClose: () => void; onPosted: (p: Po
           )}
         </div>
         <input ref={fileInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
+        {cropping && (
+          <AvatarCropper
+            file={cropping}
+            aspects={["square", "portrait", "landscape", "original"]}
+            maxEdge={1280}
+            onCancel={() => setCropping(null)}
+            onDone={(b) => void takeCropped(b)}
+          />
+        )}
         <div>
           <p className="label">{t("community.whoCanSee")}</p>
           <div className="segmented" role="radiogroup">

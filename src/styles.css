@@ -7282,3 +7282,58 @@ select:focus {
     transform: translateX(-38%) rotate(7deg) scale(0.86);
   }
 }
+
+/* Profile photos fill their circle: buttons get padding from the browser by default. */
+.avatar {
+  padding: 0;
+}
+
+.avatar:has(.avatar-photo) {
+  background: var(--surface-2);
+}
+
+/* Post photos are cut to a rectangle, not a circle */
+.cropper-mask.rect {
+  border-radius: 0;
+  box-shadow: none;
+  border: 2px solid rgb(255 255 255 / 0.9);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)) 33.33% 0 / 1px 100% no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)) 66.66% 0 / 1px 100% no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)) 0 33.33% / 100% 1px no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)) 0 66.66% / 100% 1px no-repeat;
+}
+
+.cropper-aspects {
+  width: 100%;
+  max-width: 340px;
+}
+
+.cropper-aspects button {
+  font-size: 13px;
+  padding: 8px 4px;
+}
+
+.aspect-glyph {
+  display: inline-block;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  width: 12px;
+  height: 12px;
+}
+
+.aspect-glyph.portrait {
+  width: 11px;
+  height: 14px;
+}
+
+.aspect-glyph.landscape {
+  width: 16px;
+  height: 9px;
+}
+
+.aspect-glyph.original {
+  width: 14px;
+  height: 11px;
+  border-style: dashed;
+}

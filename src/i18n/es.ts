@@ -486,6 +486,8 @@ const es: Messages = {
   "crop.title": "Recortar foto",
   "crop.hint": "Arrastra para mover. Pellizca, desplaza o usa el control para hacer zoom.",
   "crop.zoom": "Zoom",
+  "crop.shape": "Forma",
+  "crop.original": "Original",
   "crop.use": "Usar foto",
   "crop.unreadable": "No se pudo abrir esta foto. Prueba con otra.",
   "community.editProfile": "Editar perfil",

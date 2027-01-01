@@ -498,6 +498,8 @@ const en = {
   "crop.title": "Crop photo",
   "crop.hint": "Drag to move. Pinch, scroll or use the slider to zoom.",
   "crop.zoom": "Zoom",
+  "crop.shape": "Shape",
+  "crop.original": "Original",
   "crop.use": "Use photo",
   "crop.unreadable": "Couldn't open this photo. Try another one.",
   "community.editProfile": "Edit profile",

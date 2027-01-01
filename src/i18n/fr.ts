@@ -486,6 +486,8 @@ const fr: Messages = {
   "crop.title": "Recadrer la photo",
   "crop.hint": "Faites glisser pour déplacer. Pincez, faites défiler ou utilisez le curseur pour zoomer.",
   "crop.zoom": "Zoom",
+  "crop.shape": "Format",
+  "crop.original": "Original",
   "crop.use": "Utiliser la photo",
   "crop.unreadable": "Impossible d'ouvrir cette photo. Essayez-en une autre.",
   "community.editProfile": "Modifier le profil",

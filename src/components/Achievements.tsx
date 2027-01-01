@@ -5,6 +5,7 @@ import { actions, useAppState } from "../lib/store.ts";
 import { cloudEnabled, useSession } from "../lib/cloud.ts";
 import { Icon } from "./Icon.tsx";
 import Sheet from "./Sheet.tsx";
+import { useCelebrating } from "./Game.tsx";
 
 const name = (b: Badge) => `badge.${b.id}` as MessageKey;
 const desc = (b: Badge) => `badge.${b.id}.desc` as MessageKey;
@@ -113,12 +114,13 @@ export function BadgeCelebration() {
   const { t } = useI18n();
   const all = useMemo(() => badges(state), [state]);
   const fresh = state.seenBadges === null ? [] : newBadges(all, state.seenBadges);
+  const celebrating = useCelebrating(); // let the meal celebration finish first
 
   useEffect(() => {
     if (state.seenBadges === null) actions.markBadgesSeen(all.filter((b) => b.earned).map((b) => b.id));
   }, [state.seenBadges, all]);
 
-  if (!fresh.length) return null;
+  if (!fresh.length || celebrating) return null;
   const close = () => actions.markBadgesSeen(fresh.map((b) => b.id));
   return (
     <Sheet title={t("streak.newBadge")} onClose={close}>

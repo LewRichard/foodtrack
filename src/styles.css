@@ -6914,3 +6914,371 @@ select:focus {
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
+
+/* ---- Landing page in the playful style ---- */
+.landing {
+  max-width: 1120px;
+}
+
+.landing-brand {
+  font-weight: 800;
+  font-size: 21px;
+  color: var(--g-green) !important;
+}
+
+.landing-brand img {
+  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+}
+
+.landing-navlink {
+  font-weight: 700;
+}
+
+.landing-hello {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.landing-hello .lew {
+  flex-shrink: 0;
+  animation: landing-bob 2.6s ease-in-out infinite;
+}
+
+@keyframes landing-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(2deg);
+  }
+}
+
+.landing-kicker {
+  font-family: var(--g-font);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--g-orange);
+  margin: 0;
+}
+
+.landing-hello .landing-kicker {
+  background: #fff1e0;
+  border: 2px solid #ffd7ad;
+  border-bottom-width: 4px;
+  border-radius: 16px;
+  padding: 6px 12px;
+}
+
+.landing-hero h1 {
+  font-size: clamp(42px, 9vw, 74px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+}
+
+.landing-lead {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.landing-cta .btn {
+  padding: 15px 24px;
+  font-size: 17px;
+}
+
+.landing-cta .btn.primary {
+  background: var(--g-green);
+  border-color: var(--g-green);
+  box-shadow: 0 5px 0 var(--g-green-d);
+}
+
+.phone {
+  background: #2e2a3d;
+  box-shadow: 0 30px 60px rgb(46 42 61 / 0.2), 0 8px 0 rgb(46 42 61 / 0.9);
+}
+
+.landing-phones::before,
+.landing-trio::before {
+  content: "";
+  position: absolute;
+  inset: 8% 0 10%;
+  border-radius: 48px;
+  background: radial-gradient(60% 60% at 50% 50%, #ffe7c7, transparent 70%);
+  z-index: -1;
+}
+
+.landing-phones,
+.landing-trio {
+  isolation: isolate;
+}
+
+.landing-section h2,
+.landing-final h2 {
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.landing-feature {
+  border: 2px solid var(--border);
+  border-bottom-width: 6px;
+  border-radius: 22px;
+  transition: transform 0.15s;
+}
+
+.landing-feature:hover {
+  transform: translateY(-3px);
+}
+
+.landing-feature h3 {
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.landing-feature-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--c);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--d);
+  flex-shrink: 0;
+}
+
+.c-orange {
+  --c: var(--g-orange);
+  --d: var(--g-orange-d);
+}
+
+.c-sky {
+  --c: var(--g-sky);
+  --d: var(--g-sky-d);
+}
+
+.c-grape {
+  --c: var(--g-grape);
+  --d: var(--g-grape-d);
+}
+
+.c-green {
+  --c: var(--g-green);
+  --d: var(--g-green-d);
+}
+
+.c-berry {
+  --c: var(--g-berry);
+  --d: var(--g-berry-d);
+}
+
+.c-sun {
+  --c: var(--g-sun);
+  --d: var(--g-sun-d);
+}
+
+/* Game section */
+.landing-game {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+
+.landing-game-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 16px;
+}
+
+.landing-game-list li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.landing-game-list li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.landing-game-list strong {
+  font-size: 18px;
+}
+
+.landing-trio {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 0 24px;
+}
+
+.landing-trio .phone {
+  width: min(220px, 40vw);
+  flex-shrink: 0;
+}
+
+.landing-trio .phone:nth-child(1) {
+  transform: translateX(22%) rotate(-7deg) scale(0.9);
+}
+
+.landing-trio .phone:nth-child(2) {
+  position: relative;
+  z-index: 1;
+}
+
+.landing-trio .phone:nth-child(3) {
+  transform: translateX(-22%) rotate(7deg) scale(0.9);
+}
+
+/* How it works */
+.landing-step-n {
+  font-family: var(--g-font);
+  font-weight: 800;
+  font-size: 16px;
+  border: 0;
+  background: var(--g-sun);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--g-sun-d);
+}
+
+.landing-steps li {
+  font-weight: 500;
+}
+
+/* Pricing */
+.landing-plan {
+  border: 2px solid var(--border);
+  border-bottom-width: 6px;
+  border-radius: 22px;
+}
+
+.landing-plan.featured {
+  border-color: var(--g-green);
+  background: color-mix(in srgb, var(--g-green) 6%, var(--surface));
+}
+
+.landing-plan h3 {
+  font-weight: 800;
+}
+
+.landing-price,
+.landing-plan.featured .landing-price {
+  font-family: var(--g-font);
+  font-weight: 800;
+  font-size: 30px;
+  color: var(--g-green);
+}
+
+.landing-plan.featured .landing-price {
+  font-size: 22px;
+}
+
+/* FAQ as chunky cards */
+.landing-faq details,
+.landing-faq details:last-of-type {
+  border: 2px solid var(--border);
+  border-bottom-width: 5px;
+  border-radius: 18px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+  background: var(--surface);
+}
+
+.landing-faq summary {
+  font-weight: 800;
+}
+
+.landing-faq summary::after {
+  color: var(--g-green);
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* Final call to action */
+.landing-final {
+  background: linear-gradient(150deg, #58d683, var(--g-green));
+  box-shadow: 0 8px 0 var(--g-green-d);
+  border-radius: 32px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.landing-final .lew {
+  margin-top: -76px;
+  filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.15));
+}
+
+.landing-final h2 {
+  color: #fff;
+}
+
+.landing-final .btn.primary {
+  background: #fff;
+  color: var(--g-green-d);
+  border-color: #fff;
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.15);
+}
+
+.landing-final {
+  margin-top: 110px;
+}
+
+.landing-footer nav a {
+  font-weight: 600;
+}
+
+@media (min-width: 760px) {
+  .landing-game {
+    grid-template-columns: 1fr 1.15fr;
+  }
+}
+
+@media (max-width: 759px) {
+  .landing-hello .lew {
+    width: 60px;
+    height: auto;
+  }
+  .landing-trio .phone {
+    width: min(170px, 38vw);
+  }
+  .landing-trio {
+    margin: 0 -20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hello .lew {
+    animation: none;
+  }
+}
+
+.landing-game > *,
+.landing-split > *,
+.landing-hero > * {
+  min-width: 0;
+}
+
+@media (max-width: 759px) {
+  .landing-trio .phone {
+    width: 40vw;
+  }
+  .landing-trio .phone:nth-child(1) {
+    transform: translateX(38%) rotate(-7deg) scale(0.86);
+  }
+  .landing-trio .phone:nth-child(3) {
+    transform: translateX(-38%) rotate(7deg) scale(0.86);
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { sumNutrients } from "../../shared/nutrition.ts";
 import { useI18n, type MessageKey } from "../i18n/index.ts";
@@ -370,9 +370,38 @@ interface Win {
   mainMeals: number;
 }
 
+// Whether the celebration is on screen, so other pop-ups (new badges) wait until it closes.
+let celebrating = false;
+const celebratingListeners = new Set<() => void>();
+function setCelebrating(on: boolean) {
+  if (celebrating === on) return;
+  celebrating = on;
+  celebratingListeners.forEach((l) => l());
+}
+export function useCelebrating(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      celebratingListeners.add(l);
+      return () => {
+        celebratingListeners.delete(l);
+      };
+    },
+    () => celebrating,
+  );
+}
+
 /** Shows a celebration whenever food is logged for today on this device. Rendered once by App. */
 export function CelebrationHost({ onShare }: { onShare?: (items: LogEntry[]) => void }) {
   const [win, setWin] = useState<Win | null>(null);
+  useEffect(() => {
+    setCelebrating(win !== null);
+  }, [win]);
+  useEffect(
+    () => () => {
+      setCelebrating(false);
+    },
+    [],
+  );
   useEffect(
     () =>
       onLogged((added, before) => {

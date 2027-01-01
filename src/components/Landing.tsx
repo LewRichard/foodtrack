@@ -1,6 +1,7 @@
 import { useI18n, type MessageKey } from "../i18n/index.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { LanguagePicker } from "./AuthScreen.tsx";
+import { Lew } from "./Lew.tsx";
 
 const FEATURES: { icon: IconName; title: MessageKey; body: MessageKey }[] = [
   { icon: "camera", title: "landing.f1t", body: "landing.f1b" },
@@ -11,6 +12,14 @@ const FEATURES: { icon: IconName; title: MessageKey; body: MessageKey }[] = [
   { icon: "calendar", title: "landing.f6t", body: "landing.f6b" },
   { icon: "flame", title: "landing.f7t", body: "landing.f7b" },
   { icon: "globe", title: "landing.f8t", body: "landing.f8b" },
+];
+
+const FEATURE_COLORS = ["orange", "sky", "grape", "green", "berry", "sun", "orange", "sky"];
+
+const GAME: { icon: IconName; title: MessageKey; body: MessageKey; color: string }[] = [
+  { icon: "flag", title: "landing.g1t", body: "landing.g1b", color: "orange" },
+  { icon: "leaf", title: "landing.g2t", body: "landing.g2b", color: "green" },
+  { icon: "trophy", title: "landing.g3t", body: "landing.g3b", color: "grape" },
 ];
 
 const FAQ: [MessageKey, MessageKey][] = [
@@ -44,7 +53,10 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
 
       <section className="landing-hero">
         <div className="landing-hero-text">
-          <p className="landing-kicker">{t("landing.kicker")}</p>
+          <div className="landing-hello">
+            <Lew pose="wave" size={74} />
+            <p className="landing-kicker">{t("landing.kicker")}</p>
+          </div>
           <h1>{t("landing.heroTitle")}</h1>
           <p className="landing-lead">{t("landing.heroBody")}</p>
           <div className="landing-cta">
@@ -70,8 +82,8 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
       <section className="landing-section" id="features">
         <h2>{t("landing.featuresTitle")}</h2>
         <div className="landing-features">
-          {FEATURES.map((f) => (
-            <article key={f.title} className="landing-feature">
+          {FEATURES.map((f, i) => (
+            <article key={f.title} className={`landing-feature c-${FEATURE_COLORS[i]}`}>
               <span className="landing-feature-icon" aria-hidden="true">
                 <Icon name={f.icon} size={22} />
               </span>
@@ -79,6 +91,38 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
               <p className="muted">{t(f.body)}</p>
             </article>
           ))}
+        </div>
+      </section>
+
+      <section className="landing-section landing-game">
+        <div className="landing-game-text">
+          <p className="landing-kicker">{t("landing.gameKicker")}</p>
+          <h2>{t("landing.gameTitle")}</h2>
+          <p className="landing-lead">{t("landing.gameBody")}</p>
+          <ul className="landing-game-list">
+            {GAME.map((g) => (
+              <li key={g.title} className={`c-${g.color}`}>
+                <span className="landing-feature-icon" aria-hidden="true">
+                  <Icon name={g.icon} size={22} />
+                </span>
+                <span>
+                  <strong>{t(g.title)}</strong>
+                  <span className="muted">{t(g.body)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="landing-trio" aria-hidden="true">
+          <figure className="phone">
+            <img src={shot("journey")} alt="" loading="lazy" />
+          </figure>
+          <figure className="phone">
+            <img src={shot("win")} alt="" loading="lazy" />
+          </figure>
+          <figure className="phone">
+            <img src={shot("pet")} alt="" loading="lazy" />
+          </figure>
         </div>
       </section>
 
@@ -132,6 +176,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
       </section>
 
       <section className="landing-final">
+        <Lew pose="cheer" size={110} />
         <h2>{t("landing.finalTitle")}</h2>
         <button className="btn primary" onClick={onStart}>
           {t("landing.start")}

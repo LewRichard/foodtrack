@@ -5,20 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FoodTrack Pricing</title>
     <style>
-      :root { color-scheme: light dark; --bg: #f3eee8; --text: #171513; --muted: #7b736b; --accent: #171513; }
-      @media (prefers-color-scheme: dark) { :root { --bg: #121110; --text: #f3eee8; --muted: #a49b91; --accent: #f3eee8; } }
-      body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      @font-face { font-family: "Baloo 2"; font-weight: 400 800; font-display: swap; src: url(/fonts/baloo2-vietnamese.woff2) format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+      @font-face { font-family: "Baloo 2"; font-weight: 400 800; font-display: swap; src: url(/fonts/baloo2-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+      @font-face { font-family: "Baloo 2"; font-weight: 400 800; font-display: swap; src: url(/fonts/baloo2-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+      :root { color-scheme: light dark; --bg: #ffffff; --text: #2e2a3d; --muted: #8a8398; --accent: #1e8f45; --line: #e6e1ee; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #16151c; --text: #f2f0f7; --muted: #a39db3; --accent: #3ccb6c; --line: #363342; } }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 "Baloo 2", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
       main { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
-      h1 { font-size: 26px; margin-bottom: 4px; }
-      h2 { font-size: 18px; margin-top: 28px; }
+      h1 { font-size: 32px; line-height: 1.15; margin-bottom: 4px; font-weight: 800; }
+      h2 { font-size: 21px; margin-top: 28px; font-weight: 800; }
+      a { font-weight: 700; }
+      main > p:first-child a { display: inline-block; text-decoration: none; border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 14px; padding: 4px 14px; }
       .muted { color: var(--muted); }
       a { color: var(--accent); }
       .plans { display: grid; gap: 14px; margin: 24px 0; }
       @media (min-width: 620px) { .plans { grid-template-columns: 1fr 1fr; } }
-      .plan { border: 1px solid color-mix(in srgb, var(--text) 15%, transparent); border-radius: 20px; padding: 18px; }
-      .plan.featured { border: 2px solid var(--text); }
+      .plan { border: 2px solid var(--line); border-bottom-width: 6px; border-radius: 22px; padding: 18px; }
+      .plan.featured { border-color: #2bb35a; background: color-mix(in srgb, #2bb35a 6%, var(--bg)); }
       .plan h2 { margin: 0; }
-      .price { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 18px; margin: 6px 0 0; }
+      .price { font-size: 24px; font-weight: 800; color: var(--accent); margin: 6px 0 0; }
       .plan ul { padding-left: 20px; }
       ul { padding-left: 20px; }
       li + li { margin-top: 6px; }

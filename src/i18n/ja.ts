@@ -312,6 +312,7 @@ const ja: Messages = {
   "theme.light": "ライト",
   "theme.dark": "ダーク",
   "profile.name": "名前",
+  "profile.profileRow": "あなたのプロフィール",
   "profile.namePlaceholder": "何とお呼びしましょうか？",
   "profile.body": "からだと活動量",
   "profile.bodySummary": "{sex} · {age}歳 · {height} cm · {weight} kg",

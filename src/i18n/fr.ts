@@ -314,6 +314,7 @@ const fr: Messages = {
   "theme.light": "Clair",
   "theme.dark": "Sombre",
   "profile.name": "Votre prénom",
+  "profile.profileRow": "Votre profil",
   "profile.namePlaceholder": "Comment devons-nous vous appeler ?",
   "profile.body": "Corps et activité",
   "profile.bodySummary": "{sex} · {age} ans · {height} cm · {weight} kg",

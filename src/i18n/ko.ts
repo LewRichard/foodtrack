@@ -312,6 +312,7 @@ const ko: Messages = {
   "theme.light": "라이트",
   "theme.dark": "다크",
   "profile.name": "이름",
+  "profile.profileRow": "내 프로필",
   "profile.namePlaceholder": "어떻게 불러 드릴까요?",
   "profile.body": "신체 정보와 활동량",
   "profile.bodySummary": "{sex} · {age}세 · {height} cm · {weight} kg",

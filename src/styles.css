@@ -10239,3 +10239,22 @@ select:focus {
   font: inherit;
   padding: 10px 12px;
 }
+
+/* Community profile on the Profile tab */
+.profile-handle {
+  margin-top: -6px;
+  font-weight: 700;
+}
+
+.profile-bio {
+  margin: 2px 0 0;
+  max-width: 30em;
+  text-align: center;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.profile-edit {
+  margin: 6px 0 2px;
+}

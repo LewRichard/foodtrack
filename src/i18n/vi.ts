@@ -314,6 +314,7 @@ const vi: Messages = {
   "theme.light": "Sáng",
   "theme.dark": "Tối",
   "profile.name": "Tên của bạn",
+  "profile.profileRow": "Hồ sơ của bạn",
   "profile.namePlaceholder": "Chúng tôi nên gọi bạn là gì?",
   "profile.body": "Cơ thể & vận động",
   "profile.bodySummary": "{sex} · {age} tuổi · {height} cm · {weight} kg",

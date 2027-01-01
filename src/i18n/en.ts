@@ -324,6 +324,7 @@ const en = {
   "theme.light": "Light",
   "theme.dark": "Dark",
   "profile.name": "Your name",
+  "profile.profileRow": "Your profile",
   "profile.namePlaceholder": "What should we call you?",
   "profile.body": "Body & activity",
   "profile.bodySummary": "{sex} · {age} yrs · {height} cm · {weight} kg",

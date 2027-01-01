@@ -18,6 +18,7 @@ import ProfilePhoto from "./ProfilePhoto.tsx";
 import HealthSync from "./HealthSync.tsx";
 import Reminders from "./Reminders.tsx";
 import { syncCommunityName } from "../lib/community.ts";
+import { EditProfile } from "./ProfileEditor.tsx";
 
 export default function Profile({ onEditGoals }: { onEditGoals: () => void }) {
   const state = useAppState();
@@ -49,6 +50,7 @@ export default function Profile({ onEditGoals }: { onEditGoals: () => void }) {
   const [photoError, setPhotoError] = useState("");
 
   const [cropping, setCropping] = useState<File | null>(null);
+  const [editingProfile, setEditingProfile] = useState(false);
 
   function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -142,7 +144,16 @@ export default function Profile({ onEditGoals }: { onEditGoals: () => void }) {
             {cropping && <AvatarCropper file={cropping} onCancel={() => setCropping(null)} onDone={savePhoto} />}
           </>
         )}
-        <h1>{name.trim() || t("profile.yourProfile")}</h1>
+        <h1>{community?.display_name || name.trim() || t("profile.yourProfile")}</h1>
+        {community && (
+          <>
+            <span className="muted profile-handle">@{community.username}</span>
+            {community.bio ? <p className="profile-bio">{community.bio}</p> : null}
+            <button className="btn small-btn profile-edit" onClick={() => setEditingProfile(true)}>
+              <Icon name="pen" size={15} /> {t("community.editProfile")}
+            </button>
+          </>
+        )}
         <p className="muted">{tp("profile.stats", daysLogged, { kcal: num(goals.calories) })}</p>
       </section>
 
@@ -192,7 +203,13 @@ export default function Profile({ onEditGoals }: { onEditGoals: () => void }) {
 
       <Group title={t("profile.groupAccount")}>
         {cloudEnabled && <Row icon="cloud" title={t("account.title")} sub={session?.user.email ?? undefined} onClick={() => setOpen("account")} />}
-        <Row icon="user" title={t("profile.name")} value={name.trim() || "—"} onClick={() => (setNameError(""), setOpen("name"))} />
+        <Row
+          icon="user"
+          title={community ? t("profile.profileRow") : t("profile.name")}
+          sub={community ? `@${community.username}` : undefined}
+          value={(community?.display_name || name).trim() || "—"}
+          onClick={() => (community ? setEditingProfile(true) : (setNameError(""), setOpen("name")))}
+        />
       </Group>
 
       <Group title={t("profile.groupSettings")}>
@@ -265,6 +282,8 @@ export default function Profile({ onEditGoals }: { onEditGoals: () => void }) {
           </div>
         </Sheet>
       )}
+
+      {editingProfile && community && <EditProfile me={community} onClose={() => setEditingProfile(false)} />}
 
       {open === "name" && (
         <Sheet title={t("profile.name")} onClose={close}>

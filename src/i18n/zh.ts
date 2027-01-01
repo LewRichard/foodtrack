@@ -313,6 +313,7 @@ const zh: Messages = {
   "theme.light": "浅色",
   "theme.dark": "深色",
   "profile.name": "你的名字",
+  "profile.profileRow": "你的资料",
   "profile.namePlaceholder": "我们该怎么称呼你？",
   "profile.body": "身体与活动",
   "profile.bodySummary": "{sex} · {age} 岁 · {height} 厘米 · {weight} 公斤",

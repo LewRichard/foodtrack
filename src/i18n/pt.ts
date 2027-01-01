@@ -315,6 +315,7 @@ const pt: Messages = {
   "theme.light": "Claro",
   "theme.dark": "Escuro",
   "profile.name": "Seu nome",
+  "profile.profileRow": "Seu perfil",
   "profile.namePlaceholder": "Como devemos chamar você?",
   "profile.body": "Corpo e atividade",
   "profile.bodySummary": "{sex} · {age} anos · {height} cm · {weight} kg",

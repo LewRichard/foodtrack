@@ -6446,3 +6446,413 @@ td .lew-empty {
   border-radius: 8px;
   padding: 0 6px;
 }
+
+/* =============================================================================================
+   PLAYFUL THEME: the whole app in the game style. Rounded type, bright colour, chunky cards
+   with a solid "ledge" underneath and buttons that press down. Kept last so it wins.
+   ============================================================================================= */
+:root {
+  --bg: #ffffff;
+  --bg-glow: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f2f8;
+  --border: #e6e1ee;
+  --ledge: #e6e1ee;
+  --text: #2e2a3d;
+  --text-2: #8a8398;
+  --accent: #2bb35a;
+  --accent-strong: #1e8f45;
+  --accent-soft: #e3f7ea;
+  --on-accent: #ffffff;
+  --ink: #2bb35a;
+  --ink-ledge: #1e8f45;
+  --on-ink: #ffffff;
+  --good: #2bb35a;
+  --good-soft: #e3f7ea;
+  --ring-start: #58d683;
+  --ring-end: #2bb35a;
+  --ring-track: #eeebf3;
+  --banner-start: #ff9a3d;
+  --banner-end: #ff7a1a;
+  --protein: #f43f7e;
+  --carbs: #38bdf8;
+  --fat: #8a5cf6;
+  --chart-bar: #2bb35a;
+  --grid: #eeebf3;
+  --tile-breakfast: #fff4d6;
+  --tile-lunch: #e3f7ea;
+  --tile-dinner: #ffe9d6;
+  --tile-snack: #efe8ff;
+  --tile-water: #e0f4fd;
+  --tile-weight: #fde4ee;
+  --shadow: none;
+  --radius: 20px;
+  --mono: var(--g-font);
+  font-family: var(--g-font);
+}
+
+:root[data-theme="dark"] {
+  --bg: #16151c;
+  --bg-glow: #16151c;
+  --surface: #201e28;
+  --surface-2: #2a2834;
+  --border: #363342;
+  --ledge: #363342;
+  --text: #f2f0f7;
+  --text-2: #a39db3;
+  --accent: #3ccb6c;
+  --accent-strong: #2bb35a;
+  --accent-soft: #1c3526;
+  --on-accent: #0f1a13;
+  --ink: #3ccb6c;
+  --ink-ledge: #1e8f45;
+  --on-ink: #0f1a13;
+  --ring-track: #2e2b38;
+  --chart-bar: #3ccb6c;
+  --grid: #2e2b38;
+  --tile-breakfast: #3a3020;
+  --tile-lunch: #1c3526;
+  --tile-dinner: #3a2a1c;
+  --tile-snack: #2c2542;
+  --tile-water: #1a3040;
+  --tile-weight: #3a2030;
+}
+
+body {
+  font-family: var(--g-font);
+  background: var(--bg);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: var(--g-font);
+}
+
+h1,
+h2,
+h3,
+.title,
+strong,
+b {
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+h1 {
+  font-size: 29px;
+}
+
+/* Chunky cards with a ledge */
+.card,
+.macro-card,
+.meal-card,
+.entry-card {
+  border: 2px solid var(--border);
+  border-bottom-width: 5px;
+  box-shadow: none;
+}
+
+/* Buttons that press down */
+.btn {
+  border: 2px solid var(--border);
+  border-bottom-width: 2px;
+  box-shadow: 0 4px 0 var(--ledge);
+  border-radius: 16px;
+  font-weight: 800;
+  transition: transform 0.06s, box-shadow 0.06s;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ledge);
+}
+
+.btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+  box-shadow: 0 4px 0 var(--ink-ledge);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.btn.primary:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--ink-ledge);
+}
+
+.btn.danger {
+  color: var(--g-berry);
+}
+
+.icon-btn {
+  border: 2px solid var(--border);
+  box-shadow: 0 3px 0 var(--ledge);
+}
+
+/* Numbers: rounded and bold instead of monospace */
+.ring-label strong {
+  font-weight: 800;
+  font-size: 42px;
+  letter-spacing: -0.01em;
+}
+
+.kpi-text strong,
+.macro-value strong,
+.entry-kcal {
+  font-weight: 800;
+}
+
+.kpi-text span,
+.kpi-label {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* Diary header and week strip */
+.week-day {
+  border-radius: 16px;
+  font-weight: 700;
+}
+
+.week-day.selected {
+  background: var(--g-green);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--g-green-d);
+}
+
+.week-day.selected .week-dot.on {
+  background: #fff;
+}
+
+.streak-chip {
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
+  box-shadow: none;
+  font-weight: 800;
+  color: var(--g-orange);
+}
+
+.streak-chip .ic {
+  color: var(--g-orange);
+}
+
+.kpi-icon {
+  border-radius: 14px;
+}
+
+.kpi:nth-child(1) .kpi-icon {
+  background: #efe8ff;
+  color: var(--g-grape);
+}
+
+.kpi:nth-child(2) .kpi-icon {
+  background: #ffe9d6;
+  color: var(--g-orange);
+}
+
+.kpi:nth-child(3) .kpi-icon {
+  background: #fde4ee;
+  color: var(--g-berry);
+}
+
+/* Macro bars: thicker, rounded, with a shine */
+.macro-card .bar,
+.macro-bar {
+  height: 10px;
+  border-radius: 8px;
+}
+
+/* The big scan banner becomes an orange 3D button */
+.scan-banner {
+  background: linear-gradient(140deg, var(--banner-start), var(--banner-end));
+  color: #fff;
+  border: 0;
+  box-shadow: 0 6px 0 var(--g-orange-d);
+}
+
+.scan-banner-icon {
+  background: rgb(255 255 255 / 0.22);
+}
+
+.scan-banner-go {
+  background: #fff;
+  color: var(--g-orange-d);
+}
+
+.scan-banner:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--g-orange-d);
+}
+
+/* Bottom bar: flat white with a top rule, orange 3D scan button */
+.tabbar {
+  background: var(--surface);
+  backdrop-filter: none;
+  border: 2px solid var(--border);
+  border-bottom-width: 5px;
+  box-shadow: none;
+}
+
+.tab {
+  font-weight: 700;
+}
+
+.tab.active {
+  color: var(--g-green);
+  font-weight: 800;
+}
+
+.tab.active::before {
+  display: none;
+}
+
+.tab-scan {
+  background: var(--g-orange);
+  color: #fff;
+  border-radius: 20px;
+  box-shadow: 0 6px 0 var(--g-orange-d);
+}
+
+.tab-scan.active {
+  background: var(--g-orange);
+}
+
+.tab-scan:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--g-orange-d);
+}
+
+/* Segmented controls: chunky tabs */
+.segmented {
+  background: var(--surface-2);
+  border-radius: 16px;
+  padding: 4px;
+}
+
+.segmented button {
+  font-weight: 700;
+  border-radius: 12px;
+}
+
+.segmented button.active {
+  background: var(--surface);
+  color: var(--g-green);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--ledge);
+}
+
+/* Inputs */
+input[type="text"],
+input[type="search"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+textarea,
+select {
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--g-sky);
+  outline: none;
+}
+
+/* Sheets */
+.sheet {
+  border-radius: 28px 28px 0 0;
+}
+
+/* Lew's tip bubble on the Diary */
+.lew-today .lew-bubble,
+.lew-card .lew-bubble {
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+/* Meal tiles get a colour each */
+.meal-icon,
+.tile {
+  border-radius: 16px;
+}
+
+.plus-btn:not(.ghost) {
+  background: var(--g-green);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--g-green-d);
+  border-radius: 14px;
+}
+
+.plus-btn:not(.ghost):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--g-green-d);
+}
+
+.glass {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+}
+
+.glass.full {
+  background: var(--g-sky);
+  border-color: var(--g-sky);
+  box-shadow: inset 0 -5px 0 var(--g-sky-d);
+}
+
+.lew-card-bubble {
+  border: 2px solid var(--border);
+  border-bottom-width: 5px;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.coach-banner .coach-avatar {
+  border-radius: 14px;
+}
+
+.coach-banner .coach-avatar {
+  background: #efe8ff;
+  color: var(--g-grape);
+}
+
+.coach-banner + .coach-banner .coach-avatar {
+  background: #e0f4fd;
+  color: var(--g-sky-d);
+}
+
+.macro-label {
+  font-weight: 800;
+}
+
+.nbar-track {
+  height: 10px;
+  border-radius: 8px;
+}
+
+.nbar-fill {
+  border-radius: 8px;
+}
+
+:root[data-theme="dark"] .kpi:nth-child(1) .kpi-icon,
+:root[data-theme="dark"] .coach-banner .coach-avatar {
+  background: #2c2542;
+}
+
+:root[data-theme="dark"] .kpi:nth-child(2) .kpi-icon {
+  background: #3a2a1c;
+}
+
+:root[data-theme="dark"] .kpi:nth-child(3) .kpi-icon {
+  background: #3a2030;
+}
+
+:root[data-theme="dark"] .coach-banner + .coach-banner .coach-avatar {
+  background: #1a3040;
+}

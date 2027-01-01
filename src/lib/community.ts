@@ -110,7 +110,7 @@ export const USERNAME_PATTERN = /^[a-z0-9_.]{3,20}$/;
 /** Turns a database error into something a person can act on. */
 export class CommunityError extends Error {}
 
-function fail(error: { message: string; code?: string } | null): void {
+export function fail(error: { message: string; code?: string } | null): void {
   if (!error) return;
   if (error.code === "23505") throw new CommunityError(t("community.usernameTaken"));
   if (error.code === "42P01" || error.code === "PGRST202" || error.code === "PGRST205" || /does not exist|schema cache/i.test(error.message)) {
@@ -121,21 +121,21 @@ function fail(error: { message: string; code?: string } | null): void {
   throw new CommunityError(error.message);
 }
 
-async function db(): Promise<SupabaseClient> {
+export async function db(): Promise<SupabaseClient> {
   return cloudClient();
 }
 
-async function me(): Promise<string> {
+export async function me(): Promise<string> {
   const { data } = await (await db()).auth.getSession();
   const id = data.session?.user.id;
   if (!id) throw new CommunityError(t("community.signInFirst"));
   return id;
 }
 
-type NotifyKind = "message" | "comment" | "like" | "friend_request" | "friend_accept" | "friend_invite";
+type NotifyKind = "message" | "comment" | "like" | "friend_request" | "friend_accept" | "friend_invite" | "moment_reaction";
 
 /** Tells the server what I just did so it can notify the other person. Best effort: never throws. */
-function notify(kind: NotifyKind, id: string) {
+export function notify(kind: NotifyKind, id: string) {
   void (async () => {
     const token = await accessToken();
     if (!token) return;

@@ -148,3 +148,15 @@ Report/Block in the ⋯ menu. People who blocked each other see nothing.
 Bios (up to 160 characters) are edited in Community → Edit profile. Run **`supabase/profile-page.sql`**
 once (after `community.sql`): it adds `profiles.bio` and the `profile_card(target)` function. Until then the
 app keeps working without bios.
+
+## Meal moments
+
+A strip of round photos at the top of the feed, like stories but for meals. Tap **+** (or "Send to
+friends" on the screen after a scan) to share a photo of what you're eating, with a caption and
+optionally one of today's meals as a tag (name and kcal). Friends watch them full screen: tap to move,
+hold to pause, pull down to close, send a quick emoji (😋 ❤️ 🔥 👏 💪 😮) or reply, which lands in the
+chat with the photo. The author sees who watched and what they sent, gets a notification for reactions,
+and can delete a moment any time. Only friends can see moments, and they disappear after 48 hours.
+
+Run **`supabase/moments.sql`** once (after `community.sql`). Expired moments are hidden straight
+away; their rows and photos are removed by the scheduled reminders job (and by the author's app).

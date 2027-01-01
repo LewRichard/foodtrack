@@ -10,7 +10,7 @@ import { isLang, type Lang } from "../shared/languages.ts";
 import { cleanSharedFood } from "../shared/sharedFood.ts";
 import type { PushMessage, PushSubscriptionRow } from "./push.ts";
 
-export const NOTIFY_KINDS = ["message", "comment", "like", "friend_request", "friend_accept", "friend_invite"] as const;
+export const NOTIFY_KINDS = ["message", "comment", "like", "friend_request", "friend_accept", "friend_invite", "moment_reaction"] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 
 export function isNotifyKind(value: unknown): value is NotifyKind {
@@ -31,6 +31,8 @@ export interface CommunityDeps {
   friendship(requester: string, addressee: string): Promise<{ status: string; created_at: string } | null>;
   profile(id: string): Promise<ProfileRow | null>;
   blocked(a: string, b: string): Promise<boolean>;
+  /** My latest reaction to a moment, with the moment's author. */
+  momentReaction(momentId: string, userId: string): Promise<{ emoji: string; created_at: string; author: string } | null>;
 }
 
 // ---- Texts ------------------------------------------------------------------------------------------
@@ -42,18 +44,19 @@ type Texts = {
   friend_request: string;
   friend_accept: string;
   friend_invite: string; // someone became your friend through your invite link
+  moment_reaction: string; // {emoji} is the reaction
 };
 
 const TEXTS: Record<Lang, Texts> = {
-  en: { message: "💬 {name}", comment: "💬 {name} commented on your post", like: "❤️ {name} liked your post", friend_request: "👋 {name} wants to be your friend", friend_accept: "🤝 {name} accepted your friend request", friend_invite: "🤝 {name} joined you as a friend through your link" },
-  vi: { message: "💬 {name}", comment: "💬 {name} đã bình luận bài viết của bạn", like: "❤️ {name} đã thích bài viết của bạn", friend_request: "👋 {name} muốn kết bạn với bạn", friend_accept: "🤝 {name} đã chấp nhận lời mời kết bạn", friend_invite: "🤝 {name} đã kết bạn qua link mời của bạn" },
-  es: { message: "💬 {name}", comment: "💬 {name} comentó tu publicación", like: "❤️ A {name} le gustó tu publicación", friend_request: "👋 {name} quiere ser tu amigo", friend_accept: "🤝 {name} aceptó tu solicitud de amistad", friend_invite: "🤝 {name} se unió como amigo con tu enlace" },
-  pt: { message: "💬 {name}", comment: "💬 {name} comentou sua publicação", like: "❤️ {name} curtiu sua publicação", friend_request: "👋 {name} quer ser seu amigo", friend_accept: "🤝 {name} aceitou sua solicitação de amizade", friend_invite: "🤝 {name} virou seu amigo pelo seu link" },
-  fr: { message: "💬 {name}", comment: "💬 {name} a commenté votre publication", like: "❤️ {name} a aimé votre publication", friend_request: "👋 {name} veut devenir votre ami", friend_accept: "🤝 {name} a accepté votre demande d'ami", friend_invite: "🤝 {name} est devenu votre ami grâce à votre lien" },
-  de: { message: "💬 {name}", comment: "💬 {name} hat deinen Beitrag kommentiert", like: "❤️ {name} gefällt dein Beitrag", friend_request: "👋 {name} möchte mit dir befreundet sein", friend_accept: "🤝 {name} hat deine Freundschaftsanfrage angenommen", friend_invite: "🤝 {name} ist über deinen Link dein Freund geworden" },
-  zh: { message: "💬 {name}", comment: "💬 {name} 评论了你的动态", like: "❤️ {name} 赞了你的动态", friend_request: "👋 {name} 想加你为好友", friend_accept: "🤝 {name} 接受了你的好友请求", friend_invite: "🤝 {name} 通过你的邀请链接成为了你的好友" },
-  ja: { message: "💬 {name}さん", comment: "💬 {name}さんがあなたの投稿にコメントしました", like: "❤️ {name}さんがあなたの投稿にいいねしました", friend_request: "👋 {name}さんから友達リクエストが届きました", friend_accept: "🤝 {name}さんが友達リクエストを承認しました", friend_invite: "🤝 {name}さんが招待リンクから友達になりました" },
-  ko: { message: "💬 {name}님", comment: "💬 {name}님이 회원님의 게시물에 댓글을 남겼어요", like: "❤️ {name}님이 회원님의 게시물을 좋아해요", friend_request: "👋 {name}님이 친구 요청을 보냈어요", friend_accept: "🤝 {name}님이 친구 요청을 수락했어요", friend_invite: "🤝 {name}님이 초대 링크로 친구가 되었어요" },
+  en: { message: "💬 {name}", comment: "💬 {name} commented on your post", like: "❤️ {name} liked your post", friend_request: "👋 {name} wants to be your friend", friend_accept: "🤝 {name} accepted your friend request", friend_invite: "🤝 {name} joined you as a friend through your link", moment_reaction: "{emoji} {name} reacted to your meal moment" },
+  vi: { message: "💬 {name}", comment: "💬 {name} đã bình luận bài viết của bạn", like: "❤️ {name} đã thích bài viết của bạn", friend_request: "👋 {name} muốn kết bạn với bạn", friend_accept: "🤝 {name} đã chấp nhận lời mời kết bạn", friend_invite: "🤝 {name} đã kết bạn qua link mời của bạn", moment_reaction: "{emoji} {name} đã thả cảm xúc khoảnh khắc bữa ăn của bạn" },
+  es: { message: "💬 {name}", comment: "💬 {name} comentó tu publicación", like: "❤️ A {name} le gustó tu publicación", friend_request: "👋 {name} quiere ser tu amigo", friend_accept: "🤝 {name} aceptó tu solicitud de amistad", friend_invite: "🤝 {name} se unió como amigo con tu enlace", moment_reaction: "{emoji} {name} reaccionó a tu momento" },
+  pt: { message: "💬 {name}", comment: "💬 {name} comentou sua publicação", like: "❤️ {name} curtiu sua publicação", friend_request: "👋 {name} quer ser seu amigo", friend_accept: "🤝 {name} aceitou sua solicitação de amizade", friend_invite: "🤝 {name} virou seu amigo pelo seu link", moment_reaction: "{emoji} {name} reagiu ao seu momento" },
+  fr: { message: "💬 {name}", comment: "💬 {name} a commenté votre publication", like: "❤️ {name} a aimé votre publication", friend_request: "👋 {name} veut devenir votre ami", friend_accept: "🤝 {name} a accepté votre demande d'ami", friend_invite: "🤝 {name} est devenu votre ami grâce à votre lien", moment_reaction: "{emoji} {name} a réagi à votre moment" },
+  de: { message: "💬 {name}", comment: "💬 {name} hat deinen Beitrag kommentiert", like: "❤️ {name} gefällt dein Beitrag", friend_request: "👋 {name} möchte mit dir befreundet sein", friend_accept: "🤝 {name} hat deine Freundschaftsanfrage angenommen", friend_invite: "🤝 {name} ist über deinen Link dein Freund geworden", moment_reaction: "{emoji} {name} hat auf deinen Moment reagiert" },
+  zh: { message: "💬 {name}", comment: "💬 {name} 评论了你的动态", like: "❤️ {name} 赞了你的动态", friend_request: "👋 {name} 想加你为好友", friend_accept: "🤝 {name} 接受了你的好友请求", friend_invite: "🤝 {name} 通过你的邀请链接成为了你的好友", moment_reaction: "{emoji} {name} 回应了你的美食瞬间" },
+  ja: { message: "💬 {name}さん", comment: "💬 {name}さんがあなたの投稿にコメントしました", like: "❤️ {name}さんがあなたの投稿にいいねしました", friend_request: "👋 {name}さんから友達リクエストが届きました", friend_accept: "🤝 {name}さんが友達リクエストを承認しました", friend_invite: "🤝 {name}さんが招待リンクから友達になりました", moment_reaction: "{emoji} {name}さんがあなたのごはんモーメントにリアクションしました" },
+  ko: { message: "💬 {name}님", comment: "💬 {name}님이 회원님의 게시물에 댓글을 남겼어요", like: "❤️ {name}님이 회원님의 게시물을 좋아해요", friend_request: "👋 {name}님이 친구 요청을 보냈어요", friend_accept: "🤝 {name}님이 친구 요청을 수락했어요", friend_invite: "🤝 {name}님이 초대 링크로 친구가 되었어요", moment_reaction: "{emoji} {name}님이 회원님의 식사 모먼트에 반응했어요" },
 };
 
 const preview = (text: string, max = 120) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
@@ -105,6 +108,7 @@ export async function buildNotification(
   let section = "feed";
   let photo = false; // a chat photo without text
   let foodTitle = ""; // a shared food without text
+  let emoji = "";
 
   switch (kind) {
     case "message": {
@@ -153,6 +157,13 @@ export async function buildNotification(
       section = "friends";
       break;
     }
+    case "moment_reaction": {
+      const r = await deps.momentReaction(id, actor);
+      if (!r || !fresh(r.created_at)) return null;
+      to = r.author;
+      emoji = r.emoji;
+      break;
+    }
   }
 
   if (to === actor) return null; // liking or commenting on your own post
@@ -165,7 +176,7 @@ export async function buildNotification(
   if (photo) body = PHOTO[lang];
   if (foodTitle) body = FOOD[lang].replace("{title}", preview(foodTitle));
   const name = sender.display_name || sender.username;
-  const title = texts[kind].replace("{name}", name);
+  const title = texts[kind].replace("{name}", name).replace("{emoji}", emoji);
   return {
     to,
     message: {
@@ -173,7 +184,7 @@ export async function buildNotification(
       body,
       url: `/?tab=community&section=${section}`,
       // One notification per conversation / post that updates, instead of a pile.
-      tag: kind === "message" ? `chat-${actor}` : kind === "comment" || kind === "like" ? `post-${kind}-${id}` : `friend-${actor}`,
+      tag: kind === "message" ? `chat-${actor}` : kind === "comment" || kind === "like" ? `post-${kind}-${id}` : kind === "moment_reaction" ? `moment-${id}` : `friend-${actor}`,
     },
   };
 }
@@ -203,6 +214,19 @@ export function supabaseCommunityDeps(db: SupabaseClient): CommunityDeps {
     friendship: (requester, addressee) =>
       one(db.from("friendships").select("status, created_at").eq("requester", requester).eq("addressee", addressee).maybeSingle()),
     profile: (id) => one(db.from("profiles").select("username, display_name, notify, language").eq("id", id).maybeSingle()),
+    async momentReaction(momentId, userId) {
+      const row = await one<{ emoji: string; created_at: string; moment: { author: string } | null }>(
+        db
+          .from("moment_reactions")
+          .select("emoji, created_at, moment:moments!moment_reactions_moment_id_fkey(author)")
+          .eq("moment_id", momentId)
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle() as never,
+      );
+      return row?.moment ? { emoji: row.emoji, created_at: row.created_at, author: row.moment.author } : null;
+    },
     async blocked(a, b) {
       const { count, error } = await db
         .from("blocks")

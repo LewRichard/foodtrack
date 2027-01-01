@@ -16,11 +16,22 @@ function deps(overrides: Partial<CommunityDeps> = {}): CommunityDeps {
     profile: async (id) =>
       id === LEW ? { username: "lew", display_name: "Lew", notify: true, language: "vi" } : { username: "an.nguyen", display_name: "An Nguyễn", notify: true, language: "en" },
     blocked: async () => false,
+    momentReaction: async (momentId, userId) => (momentId === "mo1" && userId === AN ? { emoji: "😋", created_at: justNow, author: LEW } : null),
     ...overrides,
   };
 }
 
 describe("community notifications", () => {
+  it("tells the author of a moment who reacted, and with what", async () => {
+    const note = await buildNotification(deps(), AN, "moment_reaction", "mo1", NOW);
+    expect(note?.to).toBe(LEW);
+    expect(note?.message.title).toBe("😋 An Nguyễn đã thả cảm xúc khoảnh khắc bữa ăn của bạn");
+    expect(note?.message.tag).toBe("moment-mo1");
+    expect(await buildNotification(deps(), LEW, "moment_reaction", "mo1", NOW)).toBeNull(); // not my reaction
+    const old = deps({ momentReaction: async () => ({ emoji: "🔥", created_at: "2026-11-09T10:00:00Z", author: LEW }) });
+    expect(await buildNotification(old, AN, "moment_reaction", "mo1", NOW)).toBeNull();
+  });
+
   it("names a shared food when a message carries one", async () => {
     const meal = deps({ message: async () => ({ sender: AN, recipient: LEW, body: "", food: { title: "Phở gà", items: [{ name: "Phở gà", calories: 520 }] }, created_at: justNow }) });
     expect((await buildNotification(meal, AN, "message", "m3", NOW))?.message.body).toBe("🍽️ Đã chia sẻ món: Phở gà");

@@ -432,7 +432,7 @@ export function useCelebrating(): boolean {
 }
 
 /** Shows a celebration whenever food is logged for today on this device. Rendered once by App. */
-export function CelebrationHost({ onShare }: { onShare?: (items: LogEntry[]) => void }) {
+export function CelebrationHost({ onShare, onMoment }: { onShare?: (items: LogEntry[]) => void; onMoment?: (photo: string, items: LogEntry[]) => void }) {
   const [win, setWin] = useState<Win | null>(null);
   useEffect(() => {
     setCelebrating(win !== null);
@@ -476,7 +476,7 @@ export function CelebrationHost({ onShare }: { onShare?: (items: LogEntry[]) => 
       }),
     [],
   );
-  return win ? <Celebration win={win} onClose={() => setWin(null)} onShare={onShare ? () => onShare(win.items) : undefined} /> : null;
+  return win ? <Celebration win={win} onClose={() => setWin(null)} onShare={onShare ? () => onShare(win.items) : undefined} onMoment={onMoment ? (photo) => onMoment(photo, win.items) : undefined} /> : null;
 }
 
 const CONFETTI = Array.from({ length: 30 }, (_, i) => ({
@@ -487,11 +487,13 @@ const CONFETTI = Array.from({ length: 30 }, (_, i) => ({
   dot: i % 3 === 0,
 }));
 
-function Celebration({ win, onClose, onShare }: { win: Win; onClose: () => void; onShare?: () => void }) {
+function Celebration({ win, onClose, onShare, onMoment }: { win: Win; onClose: () => void; onShare?: () => void; onMoment?: (photo: string) => void }) {
   const { t, num } = useI18n();
   const challengeTitle = useChallengeTitle();
   const outfit = useAppState().outfit;
   const [cards, setCards] = useState<ShareSource[] | null>(null);
+  // The full-size photo of a meal just scanned, which can go straight to friends as a moment.
+  const [momentPhoto] = useState(() => (win.items.some((e) => e.photo) ? recentMealPhoto() : null));
   const kcal = Math.round(sumNutrients(win.items).calories);
   const great = win.score === null || win.score >= 7;
   const allChallengeTitles = win.todayChallenges.map(challengeTitle);
@@ -577,6 +579,18 @@ function Celebration({ win, onClose, onShare }: { win: Win; onClose: () => void;
           <button className="g-btn" style={{ ["--c" as string]: "var(--g-green)", ["--d" as string]: "var(--g-green-d)" }} onClick={onClose} autoFocus>
             {t("game.win.continue")}
           </button>
+          {onMoment && momentPhoto && (
+            <button
+              className="g-btn cele-moment"
+              style={{ ["--c" as string]: "var(--g-orange)", ["--d" as string]: "var(--g-orange-d)" }}
+              onClick={() => {
+                onMoment(momentPhoto);
+                onClose();
+              }}
+            >
+              <Icon name="camera" size={18} strokeWidth={2.6} /> {t("moments.fromScan")}
+            </button>
+          )}
           <button
             className="g-btn ghost"
             onClick={() => {

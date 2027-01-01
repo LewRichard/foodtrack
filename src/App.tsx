@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import Goals from "./components/Goals.tsx";
 import History from "./components/History.tsx";
 import Profile from "./components/Profile.tsx";
@@ -17,6 +17,7 @@ import { foodOf } from "./lib/store.ts";
 import type { LogEntry } from "./lib/types.ts";
 
 const ShareFoodSheet = lazy(() => import("./components/ShareFood.tsx"));
+const MomentFromScan = lazy(() => import("./components/Moments.tsx"));
 import { refreshAlerts, useCommunityAlerts, useStreakPublisher } from "./lib/community.ts";
 import { useHealthSync } from "./lib/health.ts";
 import { usePlanLoader } from "./lib/plan.ts";
@@ -97,6 +98,8 @@ function tabFromUrl(): Tab {
 export default function App() {
   const [tab, setTab] = useState<Tab>(tabFromUrl);
   const [sharing, setSharing] = useState<LogEntry[] | null>(null);
+  const [moment, setMoment] = useState<{ src: string; food: { title: string; kcal: number } } | null>(null);
+  const closeMoment = useCallback(() => setMoment(null), []);
   const { t, lang } = useI18n();
 
   const appState = useAppState();
@@ -255,7 +258,22 @@ export default function App() {
       </main>
       <PaywallHost />
       {appState.guidePending && <Guide onScan={() => setTab("scan")} />}
-      {!appState.guidePending && <CelebrationHost onShare={cloudEnabled ? setSharing : undefined} />}
+      {!appState.guidePending && (
+        <CelebrationHost
+          onShare={cloudEnabled ? setSharing : undefined}
+          onMoment={
+            cloudEnabled && session
+              ? (src, items) =>
+                  setMoment({ src, food: { title: items.map((e) => e.name).join(", ").slice(0, 60), kcal: Math.round(items.reduce((s, e) => s + (e.calories || 0), 0)) } })
+              : undefined
+          }
+        />
+      )}
+      {moment && (
+        <Suspense fallback={null}>
+          <MomentFromScan src={moment.src} food={moment.food} onClose={closeMoment} />
+        </Suspense>
+      )}
       {sharing && (
         <Suspense fallback={null}>
           <ShareFoodSheet

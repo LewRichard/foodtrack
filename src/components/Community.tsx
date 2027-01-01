@@ -69,6 +69,7 @@ import { LewCard } from "./LewCard.tsx";
 import { InviteCard } from "./Invite.tsx";
 import { haptic } from "../lib/motion.ts";
 import { Avatar, EditProfile } from "./ProfileEditor.tsx";
+import { MomentStrip } from "./Moments.tsx";
 
 export { Avatar };
 
@@ -528,6 +529,7 @@ function Feed({
 
   return (
     <>
+      <MomentStrip me={me} />
       <div className="row gap feed-head">
         <div className="chips">
           <button className={`chip-btn ${kind === "friends" ? "active" : ""}`} onClick={() => setKind("friends")}>

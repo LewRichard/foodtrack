@@ -21,6 +21,7 @@ import { handlePaddleEvent, paddleConfigFromEnv, portalLink, verifyPaddleSignatu
 import { limitFreeScans, planConfigFromEnv, requirePremium, supabasePlanStore, usageDay } from "./plans.ts";
 import { pushConfigFromEnv, runReminders, sendPush, supabaseReminderDeps } from "./push.ts";
 import { isBillingError } from "./aiErrors.ts";
+import { cleanupMoments } from "./moments.ts";
 
 const MEDIA_TYPES: ImageMediaType[] = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // Claude's per-image limit
@@ -97,7 +98,12 @@ app.post("/api/cron/reminders", async (req, res) => {
     return;
   }
   try {
-    res.json(await runReminders(supabaseReminderDeps(push.db)));
+    const result = await runReminders(supabaseReminderDeps(push.db));
+    const momentsRemoved = await cleanupMoments(push.db).catch((e) => {
+      console.error("Moment cleanup failed:", e);
+      return 0;
+    });
+    res.json({ ...result, momentsRemoved });
   } catch (e) {
     console.error("Reminder run failed:", e);
     res.status(500).json({ error: e instanceof Error ? e.message : String(e) });

@@ -205,7 +205,9 @@ export function LewPet({ onBack, onScan, onCoach }: { onBack: () => void; onScan
   const state = useAppState();
   const g = useGame();
   const [shop, setShop] = useState(false);
-  useEffect(() => window.scrollTo(0, 0), []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const mood = petMood(g, new Date().getHours());
   const eaten = sumNutrients(entriesForDate(state, todayKey()));
   const left = Math.max(0, Math.round(state.goals.calories - eaten.calories + (state.burned[todayKey()] ?? 0)));

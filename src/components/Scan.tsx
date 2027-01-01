@@ -4,8 +4,7 @@ import { useI18n } from "../i18n/index.ts";
 import { analyzeImage, errorMessage, isAccessError, isPremiumError, isSignInError, unlock } from "../lib/api.ts";
 import { freeLeft, noteAiLog, openPaywall, usePlan } from "../lib/plan.ts";
 import { formatLongDate, todayKey } from "../lib/dates.ts";
-import { prepareFromFile, prepareFromSource, type PreparedImage } from "../lib/image.ts";
-import { isNative, pickNativePhoto } from "../lib/native.ts";
+import type { PreparedImage } from "../lib/image.ts";
 import { actions, getState, newId } from "../lib/store.ts";
 import { MEAL_TYPES, mealForTime, type LogEntry, type MealType } from "../lib/types.ts";
 import AddFood from "./AddFood.tsx";
@@ -16,10 +15,11 @@ import LabelScan from "./LabelScan.tsx";
 import { HealthScoreCard } from "./HealthScore.tsx";
 import { draftItem, ItemEditor, type Draft } from "./ItemEditor.tsx";
 import { Icon } from "./Icon.tsx";
+import { Analyzing, CameraCapture } from "./Camera.tsx";
 
 type Phase =
   | { kind: "capture" }
-  | { kind: "analyzing"; image: PreparedImage }
+  | { kind: "analyzing"; image: PreparedImage; result?: AnalysisResult }
   | { kind: "review"; image: PreparedImage; result: AnalysisResult }
   | { kind: "error"; image: PreparedImage; message: string; needs: "code" | "signin" | null };
 
@@ -67,7 +67,15 @@ export default function Scan({
       const result = await analyzeImage(image, note, i18n.lang, controller.signal);
       noteAiLog();
       setDrafts(result.items.map((base, i) => ({ key: `${i}-${base.name}`, base, factor: 1 })));
-      setPhase({ kind: "review", image, result });
+      if (!result.isFood || result.items.length === 0) {
+        setPhase({ kind: "review", image, result });
+        return;
+      }
+      // Show what was found on the photo for a moment, then the details.
+      setPhase({ kind: "analyzing", image, result });
+      setTimeout(() => {
+        if (!controller.signal.aborted) setPhase((p) => (p.kind === "analyzing" && p.result === result ? { kind: "review", image, result } : p));
+      }, 1400);
     } catch (e) {
       if (controller.signal.aborted) return;
       if (isPremiumError(e)) {
@@ -123,15 +131,14 @@ export default function Scan({
   if (phase.kind === "capture") {
     return (
       <>
-        <Capture
+        <CameraCapture
           note={note}
           onNoteChange={setNote}
+          meal={meal}
+          onMealChange={setMeal}
           onImage={analyze}
           onCancel={onCancel}
-          onBarcode={() => setBarcode(true)}
-          onDescribe={() => setDescribe(true)}
-          onMenu={() => setMenu(true)}
-          onLabel={() => setLabel(true)}
+          onMode={(m) => (m === "barcode" ? setBarcode(true) : m === "describe" ? setDescribe(true) : m === "menu" ? setMenu(true) : setLabel(true))}
         />
         {awaitingConsent && (
           <Consent
@@ -151,16 +158,23 @@ export default function Scan({
   const { image } = phase;
   const total = sumNutrients(drafts.map(draftItem));
 
+  if (phase.kind === "analyzing") {
+    return (
+      <Analyzing
+        image={image}
+        result={phase.result ?? null}
+        onCancel={() => {
+          abortRef.current?.abort();
+          setPhase({ kind: "capture" });
+        }}
+      />
+    );
+  }
+
   return (
     <div className="page scan-result">
       <div className="photo-wrap">
         <img src={image.dataUrl} alt={t("scan.yourMeal")} className="photo" />
-        {phase.kind === "analyzing" && (
-          <div className="photo-overlay">
-            <div className="spinner" />
-            <p>{t("scan.analyzing")}</p>
-          </div>
-        )}
       </div>
 
       {phase.kind === "error" && phase.needs === "code" && (
@@ -286,157 +300,6 @@ export default function Scan({
           </div>
         </>
       )}
-    </div>
-  );
-}
-
-function Capture({
-  note,
-  onNoteChange,
-  onImage,
-  onCancel,
-  onBarcode,
-  onDescribe,
-  onMenu,
-  onLabel,
-}: {
-  note: string;
-  onNoteChange: (s: string) => void;
-  onImage: (img: PreparedImage) => void;
-  onCancel: () => void;
-  onBarcode: () => void;
-  onDescribe: () => void;
-  onMenu: () => void;
-  onLabel: () => void;
-}) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const cameraInput = useRef<HTMLInputElement>(null);
-  const galleryInput = useRef<HTMLInputElement>(null);
-  // In the iPhone app the native camera screen is used instead of a live preview.
-  const [camera, setCamera] = useState<"starting" | "live" | "unavailable">(isNative ? "unavailable" : "starting");
-  const [pickError, setPickError] = useState("");
-  const { t } = useI18n();
-
-  useEffect(() => {
-    let stream: MediaStream | null = null;
-    let cancelled = false;
-    if (isNative || !navigator.mediaDevices?.getUserMedia) {
-      setCamera("unavailable");
-      return;
-    }
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
-      .then((s) => {
-        if (cancelled) {
-          s.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        stream = s;
-        if (videoRef.current) {
-          videoRef.current.srcObject = s;
-          videoRef.current.play().catch(() => {});
-        }
-        setCamera("live");
-      })
-      .catch(() => !cancelled && setCamera("unavailable"));
-    return () => {
-      cancelled = true;
-      stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, []);
-
-  function snap() {
-    const v = videoRef.current;
-    if (!v || !v.videoWidth) return;
-    onImage(prepareFromSource(v, v.videoWidth, v.videoHeight));
-  }
-
-  async function pick(source: "camera" | "library") {
-    if (!isNative) {
-      (source === "camera" ? cameraInput : galleryInput).current?.click();
-      return;
-    }
-    setPickError("");
-    try {
-      const image = await pickNativePhoto(source);
-      if (image) onImage(image);
-    } catch (e) {
-      setPickError(source === "camera" ? t("scan.cameraError") : t("scan.photosError", { error: e instanceof Error ? e.message : String(e) }));
-    }
-  }
-
-  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (file) onImage(await prepareFromFile(file));
-  }
-
-  return (
-    <div className="page capture">
-      <div className="viewfinder">
-        {camera !== "unavailable" ? (
-          <video ref={videoRef} playsInline muted autoPlay />
-        ) : (
-          <div className="viewfinder-empty">
-            {isNative ? (
-              <>
-                <p>{t("scan.nativeTitle")}</p>
-                <p className="muted small">{t("scan.nativeHelp")}</p>
-              </>
-            ) : (
-              <>
-                <p>{t("scan.noLiveTitle")}</p>
-                <p className="muted small">{t("scan.noLiveHelp")}</p>
-              </>
-            )}
-          </div>
-        )}
-        {camera === "live" && <div className="frame" aria-hidden="true" />}
-        <button className="close-btn" onClick={onCancel} aria-label={t("scan.closeCamera")}>
-          <Icon name="x" size={20} />
-        </button>
-      </div>
-
-      <input
-        className="note-input"
-        placeholder={t("scan.notePlaceholder")}
-        value={note}
-        onChange={(e) => onNoteChange(e.target.value)}
-        maxLength={200}
-      />
-
-      <div className="capture-actions">
-        <button className="btn" onClick={() => pick("library")}>
-          {t("scan.gallery")}
-        </button>
-        {camera === "live" ? (
-          <button className="shutter" onClick={snap} aria-label={t("scan.takePhoto")} />
-        ) : (
-          <button className="btn primary" onClick={() => pick("camera")}>
-            {t("scan.takePhoto")}
-          </button>
-        )}
-        <button className="btn" onClick={onBarcode}>
-          {t("scan.barcode")}
-        </button>
-      </div>
-      <div className="row gap capture-more">
-        <button className="btn" onClick={onDescribe}>
-          <Icon name="pen" size={18} /> {t("describe.short")}
-        </button>
-        <button className="btn" onClick={onMenu}>
-          <Icon name="menu" size={18} /> {t("menu.short")}
-        </button>
-        <button className="btn" onClick={onLabel}>
-          <Icon name="label" size={18} /> {t("label.short")}
-        </button>
-      </div>
-      <FreeLogsLeft />
-      {pickError && <p className="error small center">{pickError}</p>}
-      <p className="muted small center">{t("scan.tip")}</p>
-
-      <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
-      <input ref={galleryInput} type="file" accept="image/*" hidden onChange={onFile} />
     </div>
   );
 }

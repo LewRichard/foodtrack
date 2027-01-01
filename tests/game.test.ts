@@ -73,3 +73,14 @@ describe("weeksBetween", () => {
     expect(weeksBetween("1990-01-01", "2027-01-01")).toHaveLength(520);
   });
 });
+
+import { progressAt } from "../src/components/Camera.tsx";
+
+describe("camera progress", () => {
+  it("moves quickly at first, then slows and never reaches the end on its own", () => {
+    expect(progressAt(0)).toBe(0);
+    expect(progressAt(2500)).toBeGreaterThan(0.35);
+    expect(progressAt(60000)).toBeLessThan(0.95);
+    expect(progressAt(3000)).toBeGreaterThan(progressAt(1000));
+  });
+});

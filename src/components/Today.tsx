@@ -73,6 +73,7 @@ export default function Today({
   const [savingMeal, setSavingMeal] = useState<MealType | null>(null);
   const [sharingMeal, setSharingMeal] = useState<MealType | null>(null);
   const loggedDates = new Set(state.entries.map((e) => e.date));
+  const firstDate = state.entries.reduce<string | null>((min, e) => (!min || e.date < min ? e.date : min), null);
   const firstName = name.trim().split(/\s+/)[0];
 
   return (
@@ -117,7 +118,7 @@ export default function Today({
         </button>
       )}
 
-      <WeekStrip date={date} onChange={onDateChange} hasEntries={(d) => loggedDates.has(d)} />
+      <WeekStrip date={date} onChange={onDateChange} hasEntries={(d) => loggedDates.has(d)} firstDate={firstDate} />
 
       <section className="card summary">
         <CalorieRing eaten={total.calories - burned} goal={goals.calories} />

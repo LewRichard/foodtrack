@@ -6856,3 +6856,61 @@ select:focus {
 :root[data-theme="dark"] .coach-banner + .coach-banner .coach-avatar {
   background: #1a3040;
 }
+
+/* ---- Week strip: swipe through weeks back to the first day logged ---- */
+.week-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.week-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  padding: 0 2px;
+}
+
+.week-month {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-2);
+  text-transform: capitalize;
+}
+
+.week-today {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--g-green);
+  font-weight: 800;
+  font-size: 13px;
+  padding: 2px 10px;
+  box-shadow: 0 3px 0 var(--ledge);
+}
+
+.week-today:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ledge);
+}
+
+.week-pager {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding-bottom: 6px; /* room for the selected day's ledge */
+}
+
+.week-pager::-webkit-scrollbar {
+  display: none;
+}
+
+.week-pager > .week {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}

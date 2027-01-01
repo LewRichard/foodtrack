@@ -60,3 +60,16 @@ describe("week and combos", () => {
     expect(proteinCombo(s, "2026-12-02")).toBe(2);
   });
 });
+
+import { weeksBetween } from "../src/components/WeekStrip.tsx";
+
+describe("weeksBetween", () => {
+  it("lists Mondays from the first day's week to this week", () => {
+    expect(weeksBetween("2026-12-17", "2027-01-01")).toEqual(["2026-12-14", "2026-12-21", "2026-12-28"]);
+    expect(weeksBetween("2027-01-01", "2027-01-01")).toEqual(["2026-12-28"]);
+  });
+
+  it("caps how far back it goes", () => {
+    expect(weeksBetween("1990-01-01", "2027-01-01")).toHaveLength(520);
+  });
+});

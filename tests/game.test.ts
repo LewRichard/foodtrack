@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { coinsEarned, dayGame, levelFor, lewStage, nextStageLevel, proteinCombo, totalXp, weekStart, weekXp, XP } from "../src/lib/game.ts";
 import type { LogEntry } from "../src/lib/types.ts";
+import { ALL_DONE_COINS, challengeReward } from "../src/lib/challenges.ts";
 
 let n = 0;
 const e = (date: string, meal: LogEntry["meal"], calories: number, protein: number, healthScore?: number): LogEntry => ({
@@ -40,8 +41,9 @@ describe("levels, stages and coins", () => {
 
   it("earns coins from chests and levels", () => {
     const s = { entries: ["breakfast", "lunch", "dinner"].map((m) => e("2026-12-01", m as LogEntry["meal"], 100, 5)), goals, water: {}, burned: {} };
-    expect(totalXp(s, "2026-12-01")).toBe(3 * XP.meal + XP.chest);
-    expect(coinsEarned(s, "2026-12-01")).toBe(20);
+    const ch = challengeReward("2026-12-01", { entries: s.entries, goals, water: 0, burned: 0 });
+    expect(totalXp(s, "2026-12-01")).toBe(3 * XP.meal + XP.chest + ch.xp);
+    expect(coinsEarned(s, "2026-12-01")).toBe(20 + (ch.allDone ? ALL_DONE_COINS : 0));
   });
 });
 

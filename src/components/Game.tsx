@@ -25,6 +25,8 @@ import { Icon, type IconName } from "./Icon.tsx";
 import { Lew, type LewPose } from "./Lew.tsx";
 import Sheet from "./Sheet.tsx";
 import { sleepyHour, TapBino } from "./LewCard.tsx";
+import { useChallengeTitle } from "./Challenges.tsx";
+import { ALL_DONE_COINS, evaluateChallenges, type ChallengeState } from "../lib/challenges.ts";
 import { useCountUp } from "../lib/motion.ts";
 
 const inputOf = (s: Pick<AppState, "entries" | "goals" | "water" | "burned">): GameInput => ({ entries: s.entries, goals: s.goals, water: s.water, burned: s.burned });
@@ -43,7 +45,7 @@ export function useGame(date = todayKey()) {
       stage: lewStage(level.level),
       nextStage: nextStageLevel(level.level),
       coins: Math.max(0, coinsEarned(input) - state.coinsSpent),
-      day: dayGame(day, state.goals, state.water[date] ?? 0, state.burned[date] ?? 0),
+      day: dayGame(day, state.goals, state.water[date] ?? 0, state.burned[date] ?? 0, date),
       water: state.water[date] ?? 0,
       week: weekXp(input),
       combo: proteinCombo(input),
@@ -374,6 +376,8 @@ interface Win {
   levelUp: number | null;
   chestNow: boolean;
   mainMeals: number;
+  challenges: ChallengeState[]; // challenges this food just finished
+  challengesAllDone: boolean; // and with them, all three for today
 }
 
 // Whether the celebration is on screen, so other pop-ups (new badges) wait until it closes.
@@ -415,12 +419,18 @@ export function CelebrationHost({ onShare }: { onShare?: (items: LogEntry[]) => 
         const items = added.filter((e) => e.date === today);
         if (!items.length) return;
         const after = { ...before, entries: [...before.entries, ...added] };
-        const dayBefore = dayGame(entriesForDate(before, today), before.goals, before.water[today] ?? 0, before.burned[today] ?? 0);
-        const dayAfter = dayGame(entriesForDate(after, today), after.goals, after.water[today] ?? 0, after.burned[today] ?? 0);
+        const dayBefore = dayGame(entriesForDate(before, today), before.goals, before.water[today] ?? 0, before.burned[today] ?? 0, today);
+        const dayAfter = dayGame(entriesForDate(after, today), after.goals, after.water[today] ?? 0, after.burned[today] ?? 0, today);
         const lvBefore = levelFor(totalXp(inputOf(before))).level;
         const lvAfter = levelFor(totalXp(inputOf(after))).level;
         const scores = items.map((e) => e.healthScore).filter((s): s is number => typeof s === "number" && s > 0);
+        const dayData = (s: AppState) => ({ entries: entriesForDate(s, today), goals: s.goals, water: s.water[today] ?? 0, burned: s.burned[today] ?? 0 });
+        const chBefore = evaluateChallenges(today, dayData(before));
+        const chAfter = evaluateChallenges(today, dayData(after));
+        const justDone = chAfter.filter((c, i) => c.done && !chBefore[i].done);
         setWin({
+          challenges: justDone,
+          challengesAllDone: justDone.length > 0 && chAfter.every((c) => c.done),
           meal: items[0].meal,
           items,
           xp: Math.max(0, dayAfter.xp - dayBefore.xp),
@@ -447,6 +457,7 @@ const CONFETTI = Array.from({ length: 30 }, (_, i) => ({
 
 function Celebration({ win, onClose, onShare }: { win: Win; onClose: () => void; onShare?: () => void }) {
   const { t, num } = useI18n();
+  const challengeTitle = useChallengeTitle();
   const kcal = Math.round(sumNutrients(win.items).calories);
   const great = win.score === null || win.score >= 7;
   const names = win.items.map((e) => e.name).join(", ");
@@ -501,6 +512,23 @@ function Celebration({ win, onClose, onShare }: { win: Win; onClose: () => void;
               <b>{win.levelUp ? t("game.win.levelUp", { n: num(win.levelUp) }) : t("game.win.combo", { n: num(win.combo) })}</b>
               <span className="muted small">{win.levelUp ? t("game.win.levelUpBody", { n: LEVEL_COINS_TEXT }) : t("game.win.comboBody")}</span>
             </div>
+          </div>
+        )}
+        {win.challenges.length > 0 && (
+          <div className="card g-chunk cele-challenges">
+            <strong>
+              <Icon name="target" size={18} strokeWidth={2.6} /> {t("ch.winTitle")}
+            </strong>
+            {win.challenges.map((c) => (
+              <span key={c.id} className="cele-ch">
+                <Icon name="check" size={16} strokeWidth={3.2} /> {challengeTitle(c)} <em>+{c.xp} XP</em>
+              </span>
+            ))}
+            {win.challengesAllDone && (
+              <span className="cele-ch all">
+                <Icon name="coin" size={16} strokeWidth={2.6} /> {t("ch.allDone", { n: ALL_DONE_COINS })}
+              </span>
+            )}
           </div>
         )}
         <div className="card g-chunk cele-chest">

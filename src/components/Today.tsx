@@ -32,6 +32,7 @@ import { isLocked, usePlan } from "../lib/plan.ts";
 import { PremiumTag } from "./Premium.tsx";
 import { useCountUp } from "../lib/motion.ts";
 import { TileIcon } from "./TileIcon.tsx";
+import { DailyChallenges } from "./Challenges.tsx";
 
 const GLASS_ML = 250;
 const WATER_GOAL = 8;
@@ -158,6 +159,8 @@ export default function Today({
       </section>
 
       <Journey date={date} onAdd={setAdding} onOpenPet={onOpenPet} />
+
+      <DailyChallenges date={date} />
 
       <button className="scan-banner" onClick={onScan}>
         <span className="scan-banner-icon" aria-hidden="true">

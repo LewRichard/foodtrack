@@ -114,3 +114,11 @@ working and the Race tab says the update is needed.
 
 Levels, coins, Bino's growth stages and outfits are all on the device: levels and coins come from the diary, and the coins
 spent on outfits are stored with the rest of the app state.
+
+### Daily challenges
+
+Bino sets three challenges a day (`src/lib/challenges.ts`): one easy (+10 XP), one medium (+20 XP) and
+one hard (+30 XP), the same for everyone on a given date. They're scored from the diary, so they need no
+extra taps and work on every device. Finishing all three adds 15 coins. Challenge XP counts towards levels
+and the weekly race like any other XP. "Stay under" challenges (sugar, sodium) are only judged once two
+main meals are logged, so an empty morning doesn't count as a win.

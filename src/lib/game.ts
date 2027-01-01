@@ -5,6 +5,7 @@
 import { sumNutrients, type Goals } from "../../shared/nutrition.ts";
 import { addDays, todayKey } from "./dates.ts";
 import { MEAL_TYPES, type LogEntry, type MealType } from "./types.ts";
+import { ALL_DONE_COINS, challengeReward } from "./challenges.ts";
 
 export const XP = {
   meal: 10, // each meal slot logged (breakfast, lunch, dinner, snack)
@@ -28,17 +29,19 @@ export interface DayGame {
   proteinOk: boolean;
   waterOk: boolean;
   onTarget: boolean;
+  challengeXp: number; // from the day's challenges (when the date is known)
+  challengesDone: boolean; // all three of the day's challenges finished
 }
 
 export interface GameInput {
   entries: readonly LogEntry[];
-  goals: Pick<Goals, "calories" | "protein">;
+  goals: Pick<Goals, "calories" | "protein"> & Partial<Goals>;
   water: Readonly<Record<string, number>>;
   burned: Readonly<Record<string, number>>;
 }
 
-/** What one day earned. */
-export function dayGame(entries: readonly LogEntry[], goals: GameInput["goals"], water = 0, burned = 0): DayGame {
+/** What one day earned. With the date, the day's challenges count too. */
+export function dayGame(entries: readonly LogEntry[], goals: GameInput["goals"], water = 0, burned = 0, date?: string): DayGame {
   const meals = Object.fromEntries(MEAL_TYPES.map((m) => [m, entries.some((e) => e.meal === m)])) as Record<MealType, boolean>;
   const total = sumNutrients(entries);
   const eaten = total.calories - burned;
@@ -55,7 +58,8 @@ export function dayGame(entries: readonly LogEntry[], goals: GameInput["goals"],
     (waterOk ? XP.water : 0) +
     (onTarget ? XP.onTarget : 0) +
     (chest ? XP.chest : 0);
-  return { xp, meals, mainMeals, chest, proteinOk, waterOk, onTarget };
+  const challenges = date ? challengeReward(date, { entries, goals, water, burned }) : { xp: 0, allDone: false };
+  return { xp: xp + challenges.xp, meals, mainMeals, chest, proteinOk, waterOk, onTarget, challengeXp: challenges.xp, challengesDone: challenges.allDone };
 }
 
 function byDate(entries: readonly LogEntry[]): Map<string, LogEntry[]> {
@@ -76,7 +80,7 @@ function days(s: GameInput, upTo = todayKey()): string[] {
 /** Every day's result, oldest first. */
 export function allDays(s: GameInput, upTo = todayKey()): { date: string; game: DayGame }[] {
   const grouped = byDate(s.entries);
-  return days(s, upTo).map((date) => ({ date, game: dayGame(grouped.get(date) ?? [], s.goals, s.water[date] ?? 0, s.burned[date] ?? 0) }));
+  return days(s, upTo).map((date) => ({ date, game: dayGame(grouped.get(date) ?? [], s.goals, s.water[date] ?? 0, s.burned[date] ?? 0, date) }));
 }
 
 export function totalXp(s: GameInput, upTo = todayKey()): number {
@@ -125,8 +129,10 @@ export function nextStageLevel(level: number): number | null {
 }
 
 export function coinsEarned(s: GameInput, upTo = todayKey()): number {
-  const chests = allDays(s, upTo).filter((d) => d.game.chest).length;
-  return chests * CHEST_COINS + (levelFor(totalXp(s, upTo)).level - 1) * LEVEL_COINS;
+  const days = allDays(s, upTo);
+  const chests = days.filter((d) => d.game.chest).length;
+  const challenges = days.filter((d) => d.game.challengesDone).length;
+  return chests * CHEST_COINS + challenges * ALL_DONE_COINS + (levelFor(totalXp(s, upTo)).level - 1) * LEVEL_COINS;
 }
 
 /** Monday of the week that contains `day`. */

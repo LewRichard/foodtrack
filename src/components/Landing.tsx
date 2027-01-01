@@ -1,4 +1,8 @@
+import { lazy, Suspense } from "react";
 import { useI18n, type MessageKey } from "../i18n/index.ts";
+import { pendingInvite } from "../lib/community.ts";
+
+const InviteBanner = lazy(() => import("./Invite.tsx").then((m) => ({ default: m.InviteBanner })));
 import { Icon, type IconName } from "./Icon.tsx";
 import { LanguagePicker } from "./AuthScreen.tsx";
 import { Lew } from "./Lew.tsx";
@@ -32,6 +36,7 @@ const FAQ: [MessageKey, MessageKey][] = [
 /** The public front page for people who haven't signed in on the web. */
 export default function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: () => void }) {
   const { t, lang } = useI18n();
+  const invited = pendingInvite() !== null;
   const shot = (name: string) => `/landing/${name}-${lang === "vi" ? "vi" : "en"}.jpg`;
 
   return (
@@ -53,6 +58,11 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
 
       <section className="landing-hero">
         <div className="landing-hero-text">
+          {invited && (
+            <Suspense fallback={null}>
+              <InviteBanner />
+            </Suspense>
+          )}
           <div className="landing-hello">
             <Lew pose="wave" size={74} />
             <p className="landing-kicker">{t("landing.kicker")}</p>

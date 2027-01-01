@@ -67,6 +67,7 @@ import AvatarCropper from "./AvatarCropper.tsx";
 import Sheet from "./Sheet.tsx";
 import { Icon } from "./Icon.tsx";
 import { LewCard } from "./LewCard.tsx";
+import { InviteCard } from "./Invite.tsx";
 
 type Section = "feed" | "chats" | "friends" | "leaderboard";
 type Person = Pick<Profile, "id" | "username" | "display_name" | "avatar_path">;
@@ -993,6 +994,7 @@ function Friends({
 
   return (
     <>
+      <InviteCard />
       <section className="card">
         <p className="small muted">{t("community.yourHandle")}</p>
         <PersonRow person={me}>

@@ -28,11 +28,13 @@ import { applyMotion, haptic, setMotionOn, useReducedMotion } from "./lib/motion
 import Decor from "./components/Decor.tsx";
 import { isNative } from "./lib/native.ts";
 import { rememberedEmail } from "./components/Account.tsx";
+import { pendingInvite } from "./lib/community.ts";
 
 type Tab = "today" | "history" | "scan" | "community" | "goals" | "profile" | "coach" | "plan" | "pet";
 
 // Loaded when first opened, so the rest of the app starts faster.
 const Community = lazy(() => import("./components/Community.tsx"));
+const InviteHost = lazy(() => import("./components/Invite.tsx").then((m) => ({ default: m.InviteHost })));
 const Coach = lazy(() => import("./components/Coach.tsx"));
 const MealPlan = lazy(() => import("./components/MealPlan.tsx"));
 const Landing = lazy(() => import("./components/Landing.tsx"));
@@ -197,6 +199,11 @@ export default function App() {
   return (
     <div className="app">
       <BadgeCelebration />
+      {cloudEnabled && pendingInvite() && (
+        <Suspense fallback={null}>
+          <InviteHost onOpenCommunity={() => setTab("community")} />
+        </Suspense>
+      )}
       {motionOn && tab === "today" && <Decor />}
       <main className="content" key={tab}>
         {tab === "today" && (

@@ -122,3 +122,17 @@ one hard (+30 XP), the same for everyone on a given date. They're scored from th
 extra taps and work on every device. Finishing all three adds 15 coins. Challenge XP counts towards levels
 and the weekly race like any other XP. "Stay under" challenges (sugar, sodium) are only judged once two
 main meals are logged, so an empty morning doesn't count as a win.
+
+## Invite links (add a friend in one tap)
+
+Community → Friends → **Invite friends** gives each person a link like `foodtrack.fit/add/k3x9p2qa`.
+Sharing it is their consent: whoever opens it while signed in becomes their friend straight away
+(a pending request between the two turns into a friendship; blocked pairs can't). "Make a new link"
+replaces the code so old links stop working. The owner gets a push: "X joined you as a friend through your link".
+
+Opening a link before signing up shows "X invited you to FoodTrack" on the front page; the code is kept on
+the device through sign-up, and once the person has a Community profile the friendship is made.
+
+Run **`supabase/invites.sql`** once in the SQL Editor (after `community.sql`). It adds the `invites` table and
+the `my_invite_code`, `reset_invite_code`, `invite_owner` (readable signed out: name and photo only) and
+`accept_invite` functions.

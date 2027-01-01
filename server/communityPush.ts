@@ -10,7 +10,7 @@ import { isLang, type Lang } from "../shared/languages.ts";
 import { cleanSharedFood } from "../shared/sharedFood.ts";
 import type { PushMessage, PushSubscriptionRow } from "./push.ts";
 
-export const NOTIFY_KINDS = ["message", "comment", "like", "friend_request", "friend_accept"] as const;
+export const NOTIFY_KINDS = ["message", "comment", "like", "friend_request", "friend_accept", "friend_invite"] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 
 export function isNotifyKind(value: unknown): value is NotifyKind {
@@ -41,18 +41,19 @@ type Texts = {
   like: string;
   friend_request: string;
   friend_accept: string;
+  friend_invite: string; // someone became your friend through your invite link
 };
 
 const TEXTS: Record<Lang, Texts> = {
-  en: { message: "💬 {name}", comment: "💬 {name} commented on your post", like: "❤️ {name} liked your post", friend_request: "👋 {name} wants to be your friend", friend_accept: "🤝 {name} accepted your friend request" },
-  vi: { message: "💬 {name}", comment: "💬 {name} đã bình luận bài viết của bạn", like: "❤️ {name} đã thích bài viết của bạn", friend_request: "👋 {name} muốn kết bạn với bạn", friend_accept: "🤝 {name} đã chấp nhận lời mời kết bạn" },
-  es: { message: "💬 {name}", comment: "💬 {name} comentó tu publicación", like: "❤️ A {name} le gustó tu publicación", friend_request: "👋 {name} quiere ser tu amigo", friend_accept: "🤝 {name} aceptó tu solicitud de amistad" },
-  pt: { message: "💬 {name}", comment: "💬 {name} comentou sua publicação", like: "❤️ {name} curtiu sua publicação", friend_request: "👋 {name} quer ser seu amigo", friend_accept: "🤝 {name} aceitou sua solicitação de amizade" },
-  fr: { message: "💬 {name}", comment: "💬 {name} a commenté votre publication", like: "❤️ {name} a aimé votre publication", friend_request: "👋 {name} veut devenir votre ami", friend_accept: "🤝 {name} a accepté votre demande d'ami" },
-  de: { message: "💬 {name}", comment: "💬 {name} hat deinen Beitrag kommentiert", like: "❤️ {name} gefällt dein Beitrag", friend_request: "👋 {name} möchte mit dir befreundet sein", friend_accept: "🤝 {name} hat deine Freundschaftsanfrage angenommen" },
-  zh: { message: "💬 {name}", comment: "💬 {name} 评论了你的动态", like: "❤️ {name} 赞了你的动态", friend_request: "👋 {name} 想加你为好友", friend_accept: "🤝 {name} 接受了你的好友请求" },
-  ja: { message: "💬 {name}さん", comment: "💬 {name}さんがあなたの投稿にコメントしました", like: "❤️ {name}さんがあなたの投稿にいいねしました", friend_request: "👋 {name}さんから友達リクエストが届きました", friend_accept: "🤝 {name}さんが友達リクエストを承認しました" },
-  ko: { message: "💬 {name}님", comment: "💬 {name}님이 회원님의 게시물에 댓글을 남겼어요", like: "❤️ {name}님이 회원님의 게시물을 좋아해요", friend_request: "👋 {name}님이 친구 요청을 보냈어요", friend_accept: "🤝 {name}님이 친구 요청을 수락했어요" },
+  en: { message: "💬 {name}", comment: "💬 {name} commented on your post", like: "❤️ {name} liked your post", friend_request: "👋 {name} wants to be your friend", friend_accept: "🤝 {name} accepted your friend request", friend_invite: "🤝 {name} joined you as a friend through your link" },
+  vi: { message: "💬 {name}", comment: "💬 {name} đã bình luận bài viết của bạn", like: "❤️ {name} đã thích bài viết của bạn", friend_request: "👋 {name} muốn kết bạn với bạn", friend_accept: "🤝 {name} đã chấp nhận lời mời kết bạn", friend_invite: "🤝 {name} đã kết bạn qua link mời của bạn" },
+  es: { message: "💬 {name}", comment: "💬 {name} comentó tu publicación", like: "❤️ A {name} le gustó tu publicación", friend_request: "👋 {name} quiere ser tu amigo", friend_accept: "🤝 {name} aceptó tu solicitud de amistad", friend_invite: "🤝 {name} se unió como amigo con tu enlace" },
+  pt: { message: "💬 {name}", comment: "💬 {name} comentou sua publicação", like: "❤️ {name} curtiu sua publicação", friend_request: "👋 {name} quer ser seu amigo", friend_accept: "🤝 {name} aceitou sua solicitação de amizade", friend_invite: "🤝 {name} virou seu amigo pelo seu link" },
+  fr: { message: "💬 {name}", comment: "💬 {name} a commenté votre publication", like: "❤️ {name} a aimé votre publication", friend_request: "👋 {name} veut devenir votre ami", friend_accept: "🤝 {name} a accepté votre demande d'ami", friend_invite: "🤝 {name} est devenu votre ami grâce à votre lien" },
+  de: { message: "💬 {name}", comment: "💬 {name} hat deinen Beitrag kommentiert", like: "❤️ {name} gefällt dein Beitrag", friend_request: "👋 {name} möchte mit dir befreundet sein", friend_accept: "🤝 {name} hat deine Freundschaftsanfrage angenommen", friend_invite: "🤝 {name} ist über deinen Link dein Freund geworden" },
+  zh: { message: "💬 {name}", comment: "💬 {name} 评论了你的动态", like: "❤️ {name} 赞了你的动态", friend_request: "👋 {name} 想加你为好友", friend_accept: "🤝 {name} 接受了你的好友请求", friend_invite: "🤝 {name} 通过你的邀请链接成为了你的好友" },
+  ja: { message: "💬 {name}さん", comment: "💬 {name}さんがあなたの投稿にコメントしました", like: "❤️ {name}さんがあなたの投稿にいいねしました", friend_request: "👋 {name}さんから友達リクエストが届きました", friend_accept: "🤝 {name}さんが友達リクエストを承認しました", friend_invite: "🤝 {name}さんが招待リンクから友達になりました" },
+  ko: { message: "💬 {name}님", comment: "💬 {name}님이 회원님의 게시물에 댓글을 남겼어요", like: "❤️ {name}님이 회원님의 게시물을 좋아해요", friend_request: "👋 {name}님이 친구 요청을 보냈어요", friend_accept: "🤝 {name}님이 친구 요청을 수락했어요", friend_invite: "🤝 {name}님이 초대 링크로 친구가 되었어요" },
 };
 
 const preview = (text: string, max = 120) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
@@ -139,6 +140,14 @@ export async function buildNotification(
     }
     case "friend_accept": {
       const f = await deps.friendship(id, actor);
+      if (!f || f.status !== "accepted") return null;
+      to = id;
+      section = "friends";
+      break;
+    }
+    case "friend_invite": {
+      // The link's owner (id) and the person who opened it (actor) are friends now, either way round.
+      const f = (await deps.friendship(id, actor)) ?? (await deps.friendship(actor, id));
       if (!f || f.status !== "accepted") return null;
       to = id;
       section = "friends";

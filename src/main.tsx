@@ -7,6 +7,9 @@ import { startReminders } from "./lib/reminders.ts";
 import { requestPersistentStorage } from "./lib/store.ts";
 import "./game-font.css";
 import "./styles.css";
+import { captureInviteFromUrl } from "./lib/community.ts";
+
+captureInviteFromUrl(); // foodtrack.fit/add/<code>: remember the invite before anything else
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

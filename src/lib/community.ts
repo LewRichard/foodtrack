@@ -121,7 +121,7 @@ async function me(): Promise<string> {
   return id;
 }
 
-type NotifyKind = "message" | "comment" | "like" | "friend_request" | "friend_accept";
+type NotifyKind = "message" | "comment" | "like" | "friend_request" | "friend_accept" | "friend_invite";
 
 /** Tells the server what I just did so it can notify the other person. Best effort: never throws. */
 function notify(kind: NotifyKind, id: string) {
@@ -742,4 +742,88 @@ export async function myGlobalRank(current: number, today = todayKey()): Promise
     .gt("current_days", current);
   fail(error);
   return (count ?? 0) + 1;
+}
+
+// ---- Invite links -------------------------------------------------------------------------------------
+
+const INVITE_KEY = "foodtrack:invite";
+const INVITE_PATH = /^\/add\/([a-z0-9]{8})\/?$/i;
+
+/** foodtrack.fit/add/<code> for my invite code. */
+export function inviteUrl(code: string): string {
+  const origin = typeof location !== "undefined" && /^https?:/.test(location.origin) ? location.origin : "https://foodtrack.fit";
+  return `${origin}/add/${code}`;
+}
+
+/** The code in an invite link (or a bare code), if it is one. */
+export function inviteCodeFrom(text: string): string | null {
+  const trimmed = text.trim();
+  try {
+    const path = trimmed.startsWith("http") ? new URL(trimmed).pathname : trimmed.startsWith("/") ? trimmed : `/add/${trimmed}`;
+    return INVITE_PATH.exec(path)?.[1].toLowerCase() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * If the app was opened from an invite link, keeps the code until it can be used (after signing in
+ * and making a Community profile) and tidies the address bar. Called once at start-up.
+ */
+export function captureInviteFromUrl(): void {
+  if (typeof location === "undefined") return;
+  const code = inviteCodeFrom(location.pathname) ?? inviteCodeFrom(new URLSearchParams(location.search).get("add") ?? "");
+  if (!code) return;
+  try {
+    localStorage.setItem(INVITE_KEY, code);
+  } catch {
+    // can't keep it: it will only work if used right away
+    pendingMemory = code;
+  }
+  history.replaceState(null, "", "/");
+}
+
+let pendingMemory: string | null = null;
+export function pendingInvite(): string | null {
+  try {
+    return localStorage.getItem(INVITE_KEY) ?? pendingMemory;
+  } catch {
+    return pendingMemory;
+  }
+}
+export function clearPendingInvite(): void {
+  pendingMemory = null;
+  try {
+    localStorage.removeItem(INVITE_KEY);
+  } catch {
+    // nothing kept
+  }
+}
+
+export async function myInviteCode(): Promise<string> {
+  const { data, error } = await (await db()).rpc("my_invite_code");
+  fail(error);
+  return data as string;
+}
+
+export async function resetInviteCode(): Promise<string> {
+  const { data, error } = await (await db()).rpc("reset_invite_code");
+  fail(error);
+  return data as string;
+}
+
+/** Who sent an invite (works signed out), or null if the link is no longer valid. */
+export async function inviteOwner(code: string): Promise<Profile | null> {
+  const { data, error } = await (await db()).rpc("invite_owner", { invite: code });
+  fail(error);
+  const row = (data as Profile[] | null)?.[0];
+  return row ?? null;
+}
+
+/** Becomes friends with the invite's owner. */
+export async function acceptInvite(code: string, ownerId: string): Promise<"accepted" | "already" | "self"> {
+  const { data, error } = await (await db()).rpc("accept_invite", { invite: code });
+  fail(error);
+  if (data === "accepted") notify("friend_invite", ownerId);
+  return data as "accepted" | "already" | "self";
 }

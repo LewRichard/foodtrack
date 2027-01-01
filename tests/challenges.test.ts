@@ -41,3 +41,19 @@ describe("daily challenges", () => {
     expect(empty).toEqual({ xp: 0, allDone: false });
   });
 });
+
+import { inviteCodeFrom } from "../src/lib/community.ts";
+
+describe("invite links", () => {
+  it("reads the code from a link, a path or a bare code", () => {
+    expect(inviteCodeFrom("https://foodtrack.fit/add/k3x9p2qa")).toBe("k3x9p2qa");
+    expect(inviteCodeFrom("/add/K3X9P2QA/")).toBe("k3x9p2qa");
+    expect(inviteCodeFrom("k3x9p2qa")).toBe("k3x9p2qa");
+  });
+
+  it("ignores anything else", () => {
+    expect(inviteCodeFrom("https://foodtrack.fit/")).toBeNull();
+    expect(inviteCodeFrom("/add/short")).toBeNull();
+    expect(inviteCodeFrom("not a link")).toBeNull();
+  });
+});

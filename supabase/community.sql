@@ -344,6 +344,11 @@ returns void language sql security definer set search_path = '' as $$
   where recipient = auth.uid() and sender = other and read_at is null;
 $$;
 
+-- The columns this function reads (also added further down with their checks; both are no-ops when
+-- they already exist), so the file works on a fresh database too.
+alter table public.messages add column if not exists image_path text;
+alter table public.messages add column if not exists food jsonb;
+
 -- My conversations, newest first, with the last message and how many are unread.
 drop function if exists public.my_conversations();
 create function public.my_conversations()

@@ -9926,3 +9926,131 @@ select:focus {
 .pet-share {
   margin-left: 8px;
 }
+
+/* ---- Invite links ---- */
+.invite-card {
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.invite-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.invite-head > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.invite-head strong {
+  font-size: 18px;
+  line-height: 1.15;
+}
+
+.invite-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 2px dashed color-mix(in srgb, var(--g-green) 55%, var(--border));
+  background: color-mix(in srgb, var(--g-green) 6%, var(--surface));
+  color: var(--g-green-d);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-family: var(--g-font);
+  font-size: 15.5px;
+  font-weight: 800;
+  text-align: left;
+}
+
+.invite-link span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-theme="dark"] .invite-link {
+  color: #7fe3a3;
+}
+
+.invite-note {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  color: var(--g-green-d);
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.invite-reset {
+  align-self: center;
+  color: var(--text-2);
+  margin: 0;
+}
+
+.invite-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.invite-result h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.invite-result p {
+  margin: 0;
+}
+
+.invite-result .row {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.invite-pair {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.invite-heart {
+  color: var(--g-berry);
+  animation: flame-flicker 1.4s ease-in-out infinite;
+}
+
+.invite-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 2px solid color-mix(in srgb, var(--g-green) 50%, var(--border));
+  border-bottom-width: 5px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--g-green) 8%, var(--surface));
+}
+
+.invite-banner span {
+  display: flex;
+  flex-direction: column;
+}
+
+.invite-banner b {
+  font-size: 16px;
+}
+
+.invite-banner small {
+  color: var(--text-2);
+  font-weight: 700;
+}

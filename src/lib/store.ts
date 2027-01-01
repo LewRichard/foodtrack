@@ -47,6 +47,7 @@ export interface AppState {
   coinsSpent: number; // coins spent in Bino's outfit shop (this device)
   outfits: string[]; // Bino's outfits bought (this device)
   outfit: string | null; // the outfit Bino is wearing
+  motion: boolean; // animations and decorations on (this device; the phone's "reduce motion" also turns them off)
 }
 
 /** A meal saved to log again in one tap (e.g. "my usual breakfast"). */
@@ -127,6 +128,7 @@ export const INITIAL_STATE: AppState = {
   coinsSpent: 0,
   outfits: [],
   outfit: null,
+  motion: true,
 };
 
 function load(): AppState {
@@ -292,6 +294,9 @@ export const actions = {
   setLanguage(language: AppState["language"]) {
     setState({ ...state, language });
   },
+  setMotion(motion: boolean) {
+    setState({ ...state, motion });
+  },
   setTheme(theme: ThemePref) {
     setState({ ...state, theme });
   },
@@ -439,9 +444,9 @@ export function latestWeight(weights: Record<string, number>): { date: string; k
 }
 
 /** Choices that belong to this device, not the diary: kept when someone signs in or out. */
-export function devicePrefs(): Pick<AppState, "aiConsent" | "language" | "theme" | "health"> {
+export function devicePrefs(): Pick<AppState, "aiConsent" | "language" | "theme" | "health" | "motion"> {
   // Apple Health stays linked; it's re-read into whichever account signs in next.
-  return { aiConsent: state.aiConsent, language: state.language, theme: state.theme, health: { connected: state.health.connected, lastSync: null } };
+  return { aiConsent: state.aiConsent, language: state.language, theme: state.theme, motion: state.motion, health: { connected: state.health.connected, lastSync: null } };
 }
 
 type LoggedListener = (added: LogEntry[], before: AppState) => void;

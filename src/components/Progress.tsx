@@ -1,4 +1,5 @@
 import { useI18n } from "../i18n/index.ts";
+import { useCountUp } from "../lib/motion.ts";
 
 /** Calorie ring: fills as you eat; turns amber when you go over. */
 export function CalorieRing({ eaten, goal }: { eaten: number; goal: number }) {
@@ -10,6 +11,9 @@ export function CalorieRing({ eaten, goal }: { eaten: number; goal: number }) {
   const remaining = Math.round(goal - eaten);
   const over = remaining < 0;
   const { t, num } = useI18n();
+  // The ring sweeps and the number counts when the page opens or food is added.
+  const shownPct = useCountUp(pct * 1000, 1000) / 1000;
+  const shownLeft = useCountUp(Math.abs(remaining), 1000);
 
   return (
     <div className="ring" role="img" aria-label={t("ring.aria", { eaten: num(eaten), goal: num(goal) })}>
@@ -21,7 +25,7 @@ export function CalorieRing({ eaten, goal }: { eaten: number; goal: number }) {
           </linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} className="ring-track" strokeWidth={stroke} />
-        {pct > 0 && (
+        {shownPct > 0.001 && (
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -29,14 +33,14 @@ export function CalorieRing({ eaten, goal }: { eaten: number; goal: number }) {
             className={`ring-value ${over ? "over" : ""}`}
             strokeWidth={stroke}
             strokeDasharray={c}
-            strokeDashoffset={c * (1 - pct)}
+            strokeDashoffset={c * (1 - shownPct)}
             strokeLinecap="round"
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
           />
         )}
       </svg>
       <div className="ring-label">
-        <strong>{num(Math.abs(remaining))}</strong>
+        <strong>{num(Math.round(shownLeft))}</strong>
         <span>{over ? t("ring.over") : t("ring.left")}</span>
       </div>
     </div>
@@ -46,15 +50,17 @@ export function CalorieRing({ eaten, goal }: { eaten: number; goal: number }) {
 /** Small card for one macro: value / goal with a progress bar. */
 export function MacroCard({ label, value, goal, color }: { label: string; value: number; goal: number; color: string }) {
   const pct = goal > 0 ? Math.min(value / goal, 1) : 0;
+  const shown = useCountUp(value, 900);
+  const shownPct = useCountUp(pct * 100, 1100);
   return (
     <div className="macro-card">
       <span className="macro-label">{label}</span>
       <span className="macro-value">
-        <strong>{Math.round(value)}</strong>
+        <strong>{Math.round(shown)}</strong>
         <small>/{goal}g</small>
       </span>
       <div className="nbar-track" role="progressbar" aria-label={label} aria-valuenow={Math.round(pct * 100)} aria-valuemin={0} aria-valuemax={100}>
-        <div className="nbar-fill" style={{ width: `${pct * 100}%`, background: color }} />
+        <div className="nbar-fill" style={{ width: `${shownPct}%`, background: color }} />
       </div>
     </div>
   );

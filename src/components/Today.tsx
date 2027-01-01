@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { averageHealthScore, sumNutrients } from "../../shared/nutrition.ts";
 import { useI18n } from "../i18n/index.ts";
 import { formatLongDate, greetingKey, todayKey } from "../lib/dates.ts";
@@ -31,6 +31,7 @@ import { WeightTile } from "./Weight.tsx";
 import WeekStrip from "./WeekStrip.tsx";
 import { isLocked, usePlan } from "../lib/plan.ts";
 import { PremiumTag } from "./Premium.tsx";
+import { useCountUp } from "../lib/motion.ts";
 
 const GLASS_ML = 250;
 const WATER_GOAL = 8;
@@ -73,6 +74,12 @@ export default function Today({
   const [savingMeal, setSavingMeal] = useState<MealType | null>(null);
   const [sharingMeal, setSharingMeal] = useState<MealType | null>(null);
   const loggedDates = new Set(state.entries.map((e) => e.date));
+  const now = Date.now();
+  // Remember when a glass was just added so only that one plays the pour animation.
+  const prevWater = useRef(water);
+  const pouredAt = useRef(0);
+  if (water > prevWater.current) pouredAt.current = now;
+  prevWater.current = water;
   const firstDate = state.entries.reduce<string | null>((min, e) => (!min || e.date < min ? e.date : min), null);
   const firstName = name.trim().split(/\s+/)[0];
 
@@ -240,7 +247,7 @@ export default function Today({
               </button>
             </div>
             {items.map((e) => (
-              <button key={e.id} className="entry" onClick={() => setEditing(e)}>
+              <button key={e.id} className={`entry ${now - (e.updatedAt ?? e.loggedAt) < 6000 ? "entry-new" : ""}`} onClick={() => setEditing(e)}>
                 {e.photo && <img src={e.photo} alt="" className="thumb" />}
                 <span className="entry-main">
                   <span className="entry-name">
@@ -277,7 +284,7 @@ export default function Today({
           {Array.from({ length: Math.max(WATER_GOAL, water) }, (_, i) => (
             <button
               key={i}
-              className={`glass ${i < water ? "full" : ""}`}
+              className={`glass ${i < water ? "full" : ""} ${i === water - 1 && pouredAt.current > 0 && now - pouredAt.current < 1500 ? "pour" : ""}`}
               onClick={() => actions.setWater(date, i < water ? i : i + 1)}
               aria-label={i < water ? t("today.removeGlass", { n: i + 1 }) : t("today.fillGlasses", { n: i + 1 })}
             />
@@ -318,6 +325,7 @@ export default function Today({
 
 function Stat({ icon, label, value, onClick }: { icon: IconName; label: string; value: number; onClick?: () => void }) {
   const { t, num } = useI18n();
+  const shown = useCountUp(value, 900);
   const body = (
     <>
       <span className="kpi-icon" aria-hidden="true">
@@ -325,7 +333,7 @@ function Stat({ icon, label, value, onClick }: { icon: IconName; label: string; 
       </span>
       <span className="kpi-text">
         <span className="kpi-label">{label}</span>
-        <strong>{num(value)}</strong>
+        <strong>{num(Math.round(shown))}</strong>
       </span>
     </>
   );

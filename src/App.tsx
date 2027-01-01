@@ -24,6 +24,8 @@ import { PaywallHost } from "./components/Premium.tsx";
 import { todayKey } from "./lib/dates.ts";
 import { useAppState } from "./lib/store.ts";
 import { watchTheme } from "./lib/theme.ts";
+import { applyMotion, haptic, setMotionOn, useReducedMotion } from "./lib/motion.ts";
+import Decor from "./components/Decor.tsx";
 import { isNative } from "./lib/native.ts";
 import { rememberedEmail } from "./components/Account.tsx";
 
@@ -114,6 +116,19 @@ export default function App() {
   const alerts = useCommunityAlerts(session?.user.id ?? null);
   const badge = alerts.messages + alerts.requests;
   useEffect(() => watchTheme(theme), [theme]);
+  const reducedMotion = useReducedMotion();
+  const motionOn = appState.motion && !reducedMotion;
+  setMotionOn(motionOn);
+  useEffect(() => applyMotion(motionOn), [motionOn]);
+  // A light tap of feedback for buttons that do something (phones that support it).
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const el = (e.target as Element | null)?.closest?.(".btn.primary, .g-btn, .tab, .tab-scan, .plus-btn, .pet-act, .j-node, .cam-shutter, .gl-pm");
+      if (el && !(el as HTMLButtonElement).disabled) haptic();
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
   useHealthSync();
   usePlanLoader(cloudEnabled ? (session?.user.id ?? null) : null);
   useStreakPublisher(cloudEnabled ? (session?.user.id ?? null) : null);
@@ -182,7 +197,8 @@ export default function App() {
   return (
     <div className="app">
       <BadgeCelebration />
-      <main className="content">
+      {motionOn && tab === "today" && <Decor />}
+      <main className="content" key={tab}>
         {tab === "today" && (
           <Today
             date={date}

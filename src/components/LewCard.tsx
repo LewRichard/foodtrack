@@ -1,9 +1,46 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n, type MessageKey } from "../i18n/index.ts";
 import { todayKey } from "../lib/dates.ts";
 import { lewMood, type DayFacts } from "../lib/lewMood.ts";
 import { Icon } from "./Icon.tsx";
 import { Lew, type LewPose } from "./Lew.tsx";
+import { haptic } from "../lib/motion.ts";
+
+const TAP_LINES: MessageKey[] = ["bino.tap1", "bino.tap2", "bino.tap3", "bino.tap4", "bino.tap5", "bino.tap6"];
+
+/** True late at night, when Bino dozes off. */
+export function sleepyHour(hour = new Date().getHours()): boolean {
+  return hour >= 23 || hour < 5;
+}
+
+/**
+ * Bino you can tap: hops, gives a little buzz and says something. `onLine` receives the line
+ * (or null when it fades) so the parent can show it in its own bubble.
+ */
+export function TapBino({ pose, size, outfit, onLine, className = "" }: { pose: LewPose; size: number; outfit?: string | null; onLine?: (line: string | null) => void; className?: string }) {
+  const { t } = useI18n();
+  const [hop, setHop] = useState(0);
+  const last = useRef(-1);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function tap() {
+    let i = Math.floor(Math.random() * TAP_LINES.length);
+    if (i === last.current) i = (i + 1) % TAP_LINES.length;
+    last.current = i;
+    setHop((n) => n + 1);
+    haptic();
+    onLine?.(t(TAP_LINES[i]));
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => onLine?.(null), 2800);
+  }
+  return (
+    <button className={`lew-tap ${className}`} onClick={tap} aria-label={t("bino.tapLabel")}>
+      <span key={hop} className={hop ? "lew-hop" : ""}>
+        <Lew pose={pose} size={size} outfit={outfit} />
+      </span>
+    </button>
+  );
+}
 
 /** Bino with a speech bubble: used for empty screens and Bino's reactions on the Diary. */
 export function LewCard({
@@ -22,9 +59,10 @@ export function LewCard({
   className?: string;
 }) {
   const { t } = useI18n();
+  const [line, setLine] = useState<string | null>(null);
   return (
     <section className={`lew-card ${className}`}>
-      <Lew pose={pose} size={64} />
+      <TapBino pose={sleepyHour() && pose !== "cheer" ? "sleep" : pose} size={64} onLine={setLine} />
       <div className="lew-card-bubble">
         {onClose && (
           <button className="lew-card-close" onClick={onClose} aria-label={t("common.close")}>
@@ -32,7 +70,9 @@ export function LewCard({
           </button>
         )}
         {title && <strong className="lew-card-title">{title}</strong>}
-        <p>{text}</p>
+        <p key={line ?? "text"} className={line ? "lew-said" : ""}>
+          {line ?? text}
+        </p>
         {actions && <div className="lew-card-actions">{actions}</div>}
       </div>
     </section>

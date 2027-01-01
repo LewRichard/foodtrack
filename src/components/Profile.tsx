@@ -199,6 +199,16 @@ export default function Profile({ onEditGoals }: { onEditGoals: () => void }) {
         )}
         <Row icon="globe" title={t("profile.language")} value={langName} onClick={() => setOpen("language")} />
         <Row icon="contrast" title={t("profile.theme")} value={t(`theme.${theme}`)} onClick={() => setOpen("theme")} />
+        <label className="settings-row settings-toggle">
+          <span className="settings-icon" aria-hidden="true">
+            <Icon name="sparkles" size={18} />
+          </span>
+          <span className="settings-text">
+            <span>{t("profile.motion")}</span>
+            <span className="muted small">{t("profile.motionHelp")}</span>
+          </span>
+          <input type="checkbox" className="switch" checked={state.motion} onChange={(e) => actions.setMotion(e.target.checked)} />
+        </label>
         <Row icon="lightbulb" title={t("profile.guide")} onClick={() => actions.setGuide(true)} />
       </Group>
 

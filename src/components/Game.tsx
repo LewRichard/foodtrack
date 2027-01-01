@@ -24,6 +24,8 @@ import { MEAL_ICONS, type LogEntry, type MealType } from "../lib/types.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Lew, type LewPose } from "./Lew.tsx";
 import Sheet from "./Sheet.tsx";
+import { sleepyHour, TapBino } from "./LewCard.tsx";
+import { useCountUp } from "../lib/motion.ts";
 
 const inputOf = (s: Pick<AppState, "entries" | "goals" | "water" | "burned">): GameInput => ({ entries: s.entries, goals: s.goals, water: s.water, burned: s.burned });
 
@@ -64,6 +66,8 @@ const NODE_COLORS: Record<MealType, [string, string]> = {
 export function Journey({ date, onAdd, onOpenPet }: { date: string; onAdd: (meal: MealType) => void; onOpenPet: () => void }) {
   const { t, num } = useI18n();
   const g = useGame(date);
+  const coinsShown = useCountUp(g.coins);
+  const levelPct = useCountUp(g.level.pct, 1100);
   const order: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
   const next = order.find((m) => !g.day.meals[m]) ?? null;
   const row1: MealType[] = ["breakfast", "lunch", "dinner"];
@@ -97,11 +101,11 @@ export function Journey({ date, onAdd, onOpenPet }: { date: string; onAdd: (meal
             {t("game.level", { n: num(g.level.level) })} · {num(g.level.into)}/{num(g.level.need)} XP
           </span>
           <span className="g-bar">
-            <i style={{ width: `${g.level.pct}%` }} />
+            <i style={{ width: `${levelPct}%` }} />
           </span>
         </div>
         <button className="g-coins" onClick={onOpenPet} aria-label={t("game.coins", { n: num(g.coins) })}>
-          <Icon name="coin" size={18} strokeWidth={2.4} /> {num(g.coins)}
+          <Icon name="coin" size={18} strokeWidth={2.4} /> {num(Math.round(coinsShown))}
         </button>
       </header>
       <div className="j-map">
@@ -117,7 +121,7 @@ export function Journey({ date, onAdd, onOpenPet }: { date: string; onAdd: (meal
           </span>
           <b>{num(g.water)}/{WATER_GOAL}</b>
         </button>
-        <div className={`j-node chest ${g.day.chest ? "open" : ""}`} style={{ left: "13%", top: 92 }}>
+        <div className={`j-node chest ${g.day.chest ? "open" : g.day.mainMeals === 2 ? "ready" : ""}`} style={{ left: "13%", top: 92 }}>
           <Chest open={g.day.chest} />
           <b>{g.day.chest ? `+${CHEST_COINS}` : `${g.day.mainMeals}/3`}</b>
         </div>
@@ -193,6 +197,7 @@ function StageIcon({ i, on }: { i: number; on: boolean }) {
 }
 
 function petMood(g: ReturnType<typeof useGame>, hour: number): { pose: LewPose; key: MessageKey; icon: IconName } {
+  if (sleepyHour(hour)) return { pose: "sleep", key: "game.mood.sleepy", icon: "sparkles" };
   if (g.day.onTarget && g.day.proteinOk) return { pose: "cheer", key: "game.mood.great", icon: "heart" };
   if (g.day.mainMeals === 0 && hour >= 11) return { pose: "think", key: "game.mood.hungry", icon: "utensils" };
   if (g.water < 3 && hour >= 14) return { pose: "think", key: "game.mood.thirsty", icon: "droplet" };
@@ -205,6 +210,7 @@ export function LewPet({ onBack, onScan, onCoach }: { onBack: () => void; onScan
   const state = useAppState();
   const g = useGame();
   const [shop, setShop] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
@@ -246,10 +252,10 @@ export function LewPet({ onBack, onScan, onCoach }: { onBack: () => void; onScan
         <span className="pet-shelf" aria-hidden="true" />
         <span className="pet-rug" aria-hidden="true" />
         <div className="pet-lew">
-          <Lew pose={mood.pose} size={170} outfit={g.outfit} />
+          <TapBino pose={mood.pose} size={170} outfit={g.outfit} onLine={setSaid} />
         </div>
-        <span className="pet-mood">
-          <Icon name={mood.icon} size={16} strokeWidth={2.4} /> {t(mood.key)}
+        <span className="pet-mood" key={said ?? mood.key}>
+          <Icon name={said ? "message" : mood.icon} size={16} strokeWidth={2.4} /> {said ?? t(mood.key)}
         </span>
         <span className="pet-level">
           {t("game.level", { n: num(g.level.level) })} · {t(STAGE_LABEL[LEW_STAGES[g.stage]])}

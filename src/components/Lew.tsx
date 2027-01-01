@@ -2,7 +2,7 @@
 // leaf on top. Poses let the guide point at things or celebrate. Pure SVG, so it stays sharp and
 // follows the theme without image files.
 
-export type LewPose = "wave" | "point" | "think" | "cheer";
+export type LewPose = "wave" | "point" | "think" | "cheer" | "sleep";
 
 export function Lew({
   pose = "wave",
@@ -31,10 +31,12 @@ export function Lew({
       <ellipse className="lew-shadow" cx="80" cy="160" rx="40" ry="6" />
 
       <g className="lew-figure">
-        {/* leaf sprout */}
-        <path d="M80 40 C80 30 79 24 76 18" className="lew-stem" />
-        <path d="M77 22 C66 8 50 10 46 14 C52 26 66 30 77 22 Z" fill="url(#lew-leaf)" />
-        <path d="M79 26 C88 12 104 12 108 17 C101 28 88 31 79 26 Z" fill="url(#lew-leaf)" opacity="0.85" />
+        {/* leaf sprout (sways) */}
+        <g className="lew-leaf">
+          <path d="M80 40 C80 30 79 24 76 18" className="lew-stem" />
+          <path d="M77 22 C66 8 50 10 46 14 C52 26 66 30 77 22 Z" fill="url(#lew-leaf)" />
+          <path d="M79 26 C88 12 104 12 108 17 C101 28 88 31 79 26 Z" fill="url(#lew-leaf)" opacity="0.85" />
+        </g>
 
         {/* arms (behind the body) */}
         <g className="lew-arm lew-arm-left">
@@ -57,6 +59,11 @@ export function Lew({
               <path d="M57 91 Q64 81 71 91" className="lew-mouth" />
               <path d="M89 91 Q96 81 103 91" className="lew-mouth" />
             </>
+          ) : pose === "sleep" ? (
+            <>
+              <path d="M57 88 Q64 95 71 88" className="lew-mouth" />
+              <path d="M89 88 Q96 95 103 88" className="lew-mouth" />
+            </>
           ) : (
             <>
               <ellipse cx="64" cy="88" rx="7" ry="9" fill="#171513" />
@@ -68,7 +75,9 @@ export function Lew({
         </g>
         <ellipse cx="51" cy="104" rx="8" ry="5" fill="#ff9fb4" opacity="0.8" />
         <ellipse cx="109" cy="104" rx="8" ry="5" fill="#ff9fb4" opacity="0.8" />
-        {pose === "think" ? (
+        {pose === "sleep" ? (
+          <ellipse cx="80" cy="110" rx="5" ry="3.5" fill="#171513" />
+        ) : pose === "think" ? (
           <ellipse cx="82" cy="110" rx="4.5" ry="5" fill="#171513" />
         ) : pose === "cheer" ? (
           <path d="M68 104 C72 118 88 118 92 104 Z" fill="#171513" />
@@ -82,6 +91,12 @@ export function Lew({
         <g className="lew-bubbles">
           <circle cx="132" cy="44" r="4" />
           <circle cx="142" cy="30" r="6" />
+        </g>
+      )}
+      {pose === "sleep" && (
+        <g className="lew-zzz" fill="#8a8398" fontFamily="inherit" fontWeight="800">
+          <text x="118" y="46" fontSize="18">z</text>
+          <text x="132" y="30" fontSize="24">z</text>
         </g>
       )}
       {pose === "cheer" && (
@@ -99,6 +114,7 @@ const ARM_RIGHT: Record<LewPose, { path: string; hand: [number, number] }> = {
   point: { path: "M122 98 C134 96 144 94 152 92", hand: [152, 92] },
   think: { path: "M120 98 C132 106 136 116 134 124", hand: [134, 126] },
   cheer: { path: "M120 92 C134 80 138 64 136 54", hand: [136, 52] },
+  sleep: { path: "M120 98 C128 108 130 118 128 126", hand: [128, 128] },
 };
 
 /** Bino's accessories from the outfit shop, drawn over the body. */

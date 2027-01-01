@@ -8,6 +8,7 @@
 
 import { DEFAULT_GOALS, type Goals, type Profile } from "../../shared/nutrition.ts";
 import type { LogEntry, MealType } from "./types.ts";
+import { cleanExercises, type Exercise } from "./exercise.ts";
 
 export interface SyncMeta {
   userId: string | null; // the account this device's data belongs to; null = not signed in
@@ -37,6 +38,7 @@ export interface SyncedState {
   name: string;
   water: Record<string, number>;
   burned: Record<string, number>;
+  exercises?: Record<string, Exercise[]>; // date -> logged workouts
   weights: Record<string, number>; // date -> body weight (kg)
   targetWeight: number | null; // goal weight (kg)
   dayUpdatedAt: Record<string, number>;
@@ -75,6 +77,7 @@ export interface DayRow {
   water: number;
   burned: number;
   weight?: number | null; // missing on databases set up before weights existed
+  exercises?: unknown; // missing on databases set up before exercise logging
   updated_at: number;
   synced_at?: string;
 }
@@ -217,6 +220,7 @@ export function collectPush(s: SyncedState): PushBatch {
     water: s.water[date] ?? 0,
     burned: s.burned[date] ?? 0,
     weight: s.weights?.[date] ?? null,
+    exercises: s.exercises?.[date] ?? [],
     updated_at: s.dayUpdatedAt[date] ?? 1,
   }));
   const settings = s.sync.pendingSettings
@@ -287,6 +291,7 @@ export function mergeRemote<S extends SyncedState>(s: S, pulled: Pulled): S {
   const water = { ...s.water };
   const burned = { ...s.burned };
   const weights = { ...(s.weights ?? {}) };
+  const exercises = { ...(s.exercises ?? {}) };
   const dayUpdatedAt = { ...s.dayUpdatedAt };
   let pendingDays = s.sync.pendingDays;
   for (const row of pulled.days) {
@@ -297,6 +302,11 @@ export function mergeRemote<S extends SyncedState>(s: S, pulled: Pulled): S {
     if (row.weight !== undefined) {
       if (row.weight === null) delete weights[row.date];
       else weights[row.date] = Number(row.weight);
+    }
+    if (row.exercises !== undefined && row.exercises !== null) {
+      const list = cleanExercises(row.exercises);
+      if (list.length) exercises[row.date] = list;
+      else delete exercises[row.date];
     }
     dayUpdatedAt[row.date] = Number(row.updated_at);
     pendingDays = pendingDays.filter((d) => d !== row.date);
@@ -322,6 +332,7 @@ export function mergeRemote<S extends SyncedState>(s: S, pulled: Pulled): S {
     water,
     burned,
     weights,
+    exercises,
     dayUpdatedAt,
     name,
     goals,
@@ -346,7 +357,7 @@ export function attachAccount<S extends SyncedState>(s: S, userId: string, blank
 
   // Database ids must be UUIDs; older entries may have used a different format.
   const entries = s.entries.map((e) => (isUuid(e.id) ? e : { ...e, id: uuid() }));
-  const dates = [...new Set([...Object.keys(s.water), ...Object.keys(s.burned), ...Object.keys(s.weights ?? {})])];
+  const dates = [...new Set([...Object.keys(s.water), ...Object.keys(s.burned), ...Object.keys(s.weights ?? {}), ...Object.keys(s.exercises ?? {})])];
   const dayUpdatedAt = { ...s.dayUpdatedAt };
   for (const d of dates) dayUpdatedAt[d] ??= 1;
   return {

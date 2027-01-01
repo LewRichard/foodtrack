@@ -169,6 +169,26 @@ describe("cloud sync", () => {
     expect(hasPending(laptop.get())).toBe(false);
   });
 
+  it("syncs logged exercises, and removing the last one clears the day", async () => {
+    const cloud = new FakeCloud();
+    const phone = device();
+    phone.signIn(USER);
+    const run = { id: "ex1", type: "run" as const, minutes: 30, intensity: "moderate" as const, kcal: 320, at: 5 };
+    phone.set(markDayChanged({ ...phone.get(), exercises: { "2026-11-09": [run] } }, "2026-11-09", 10));
+    await phone.sync(cloud);
+    expect(cloud.days.get("2026-11-09")?.exercises).toEqual([run]);
+
+    const laptop = device();
+    laptop.signIn(USER);
+    await laptop.sync(cloud);
+    expect(laptop.get().exercises?.["2026-11-09"]).toEqual([run]);
+
+    phone.set(markDayChanged({ ...phone.get(), exercises: {} }, "2026-11-09", 20));
+    await phone.sync(cloud);
+    await laptop.sync(cloud);
+    expect(laptop.get().exercises?.["2026-11-09"]).toBeUndefined();
+  });
+
   it("keeps the newer edit when two devices change the same entry", async () => {
     const cloud = new FakeCloud();
     const phone = device();

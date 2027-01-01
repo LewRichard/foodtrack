@@ -33,6 +33,8 @@ import { PremiumTag } from "./Premium.tsx";
 import { useCountUp } from "../lib/motion.ts";
 import { TileIcon } from "./TileIcon.tsx";
 import { DailyChallenges } from "./Challenges.tsx";
+import { burnedOn } from "../lib/exercise.ts";
+import { AddExercise, ExerciseCard } from "./Exercise.tsx";
 
 const GLASS_ML = 250;
 const WATER_GOAL = 8;
@@ -66,12 +68,13 @@ export default function Today({
   const entries = entriesForDate(state, date);
   const total = sumNutrients(entries);
   const dayScore = averageHealthScore(entries);
-  const burned = state.burned[date] ?? 0;
+  const burned = burnedOn(state, date);
   const water = state.water[date] ?? 0;
   const steps = APPLE_HEALTH_ENABLED && state.health.connected ? state.steps[date] : undefined;
   const [adding, setAdding] = useState<MealType | null>(null);
   const [editing, setEditing] = useState<LogEntry | null>(null);
   const [editingBurned, setEditingBurned] = useState(false);
+  const [addingExercise, setAddingExercise] = useState(false);
   const [savingMeal, setSavingMeal] = useState<MealType | null>(null);
   const [sharingMeal, setSharingMeal] = useState<MealType | null>(null);
   const loggedDates = new Set(state.entries.map((e) => e.date));
@@ -133,7 +136,7 @@ export default function Today({
         <div className="summary-stats">
           <Stat icon="target" label={t("today.goal")} value={goals.calories} />
           <Stat icon="utensils" label={t("today.eaten")} value={Math.round(total.calories)} />
-          <Stat icon="flame" label={t("today.burned")} value={burned} onClick={() => setEditingBurned(true)} />
+          <Stat icon="flame" label={t("today.burned")} value={burned} onClick={() => setAddingExercise(true)} />
           {steps !== undefined && <Stat icon="footprints" label={t("today.steps")} value={steps} />}
         </div>
       </section>
@@ -295,6 +298,8 @@ export default function Today({
         </div>
       </section>
 
+      <ExerciseCard date={date} onEditOther={() => setEditingBurned(true)} />
+
       <WeightTile date={date} />
 
       <details className="card more">
@@ -321,7 +326,8 @@ export default function Today({
       )}
       {adding && <AddFood date={date} meal={adding} onClose={() => setAdding(null)} />}
       {editing && <EditEntry entry={editing} onClose={() => setEditing(null)} />}
-      {editingBurned && <BurnedSheet date={date} value={burned} onClose={() => setEditingBurned(false)} />}
+      {editingBurned && <BurnedSheet date={date} value={state.burned[date] ?? 0} onClose={() => setEditingBurned(false)} />}
+      {addingExercise && <AddExercise date={date} onClose={() => setAddingExercise(false)} />}
     </div>
   );
 }

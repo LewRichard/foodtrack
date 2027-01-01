@@ -1,7 +1,7 @@
 // Little animated, coloured icons for the Diary's meal, water and weight cards. Drawn in SVG; the
 // motion is CSS (see "Tile icons" in styles.css), so it stops with the Animations switch.
 
-export type TileKind = "breakfast" | "lunch" | "dinner" | "snack" | "water" | "weight";
+export type TileKind = "breakfast" | "lunch" | "dinner" | "snack" | "water" | "weight" | "exercise";
 
 const STEAM = (x: number, delay: number) => (
   <path className="ti-steam" style={{ animationDelay: `${delay}s` }} d={`M${x} 14 q-3 -4 0 -8 q3 -4 0 -8`} fill="none" stroke="#c9b8a6" strokeWidth="2.6" strokeLinecap="round" />
@@ -72,6 +72,16 @@ export function TileIcon({ kind, size = 34 }: { kind: TileKind; size?: number })
           <path className="ti-needle" d="M24 22 24 14" stroke="#c81e5b" strokeWidth="2.6" strokeLinecap="round" />
           <circle cx="24" cy="22" r="2.2" fill="#c81e5b" />
           <path d="M17 33h14" stroke="#f9a8c7" strokeWidth="2.6" strokeLinecap="round" />
+        </>
+      )}
+      {kind === "exercise" && (
+        <>
+          <g className="ti-flame">
+            <path d="M24 6c2 6 9 9 9 19a9 9 0 0 1-18 0c0-4 2-7 4-9 0 3 1 5 3 6 0-6 0-11 2-16Z" fill="#ff8a1f" stroke="#e5590a" strokeWidth="2.4" strokeLinejoin="round" />
+            <path d="M24 24c1.5 2.5 4 3.5 4 7a4 4 0 0 1-8 0c0-2 1-3.5 2-4.5 0 1.5.5 2.5 1.5 3 0-2.5 0-4 .5-5.5Z" fill="#ffc43d" />
+          </g>
+          <path d="M8 40h8M32 40h8" stroke="#ffb27a" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M14 43h20" stroke="#ff8a1f" strokeWidth="2.6" strokeLinecap="round" />
         </>
       )}
     </svg>

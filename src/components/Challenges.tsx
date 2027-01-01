@@ -9,6 +9,7 @@ import {
 import { parseDateKey, todayKey } from "../lib/dates.ts";
 import { entriesForDate, useAppState } from "../lib/store.ts";
 import { Icon, type IconName } from "./Icon.tsx";
+import { burnedOn } from "../lib/exercise.ts";
 
 const ShareCardSheet = lazy(() => import("./ShareCard.tsx"));
 
@@ -61,7 +62,7 @@ export function DailyChallenges({ date }: { date: string }) {
     entries: entriesForDate(state, date),
     goals: state.goals,
     water: state.water[date] ?? 0,
-    burned: state.burned[date] ?? 0,
+    burned: burnedOn(state, date),
   });
   const done = list.filter((c) => c.done).length;
   const allDone = done === list.length;

@@ -16,13 +16,15 @@ import {
   type SyncMeta,
 } from "./syncState.ts";
 import type { LogEntry, MealType } from "./types.ts";
+import { cleanExercises, type Exercise } from "./exercise.ts";
 
 export interface AppState {
   entries: LogEntry[];
   goals: Goals;
   profile: Profile | null;
   water: Record<string, number>; // date -> glasses (250 ml)
-  burned: Record<string, number>; // date -> kcal burned by exercise
+  burned: Record<string, number>; // date -> other active kcal (Apple Health or typed in), on top of logged exercises
+  exercises: Record<string, Exercise[]>; // date -> logged workouts
   weights: Record<string, number>; // date -> body weight that day (kg)
   targetWeight: number | null; // goal weight (kg)
   name: string; // shown in the greeting
@@ -104,6 +106,7 @@ export const INITIAL_STATE: AppState = {
   profile: null,
   water: {},
   burned: {},
+  exercises: {},
   weights: {},
   targetWeight: null,
   name: "",
@@ -141,6 +144,7 @@ function load(): AppState {
       ...parsed,
       goals: { ...DEFAULT_GOALS, ...parsed.goals },
       sync: { ...EMPTY_SYNC, ...parsed.sync },
+      exercises: parsed.exercises && typeof parsed.exercises === "object" ? parsed.exercises : {},
       language: isLang(parsed.language) ? parsed.language : "auto",
       theme: isThemePref(parsed.theme) ? parsed.theme : "system",
     };
@@ -387,6 +391,17 @@ export const actions = {
     const burned = { ...state.burned, [date]: Math.max(0, Math.round(kcal) || 0) };
     setState(markDayChanged({ ...state, burned }, date, Date.now()));
   },
+  addExercise(date: string, exercise: Exercise) {
+    const list = [...(state.exercises[date] ?? []), exercise];
+    setState(markDayChanged({ ...state, exercises: { ...state.exercises, [date]: list } }, date, Date.now()));
+  },
+  removeExercise(date: string, id: string) {
+    const list = (state.exercises[date] ?? []).filter((e) => e.id !== id);
+    const exercises = { ...state.exercises };
+    if (list.length) exercises[date] = list;
+    else delete exercises[date];
+    setState(markDayChanged({ ...state, exercises }, date, Date.now()));
+  },
   setWater(date: string, glasses: number) {
     const water = { ...state.water, [date]: Math.max(0, glasses) };
     setState(markDayChanged({ ...state, water }, date, Date.now()));
@@ -423,7 +438,8 @@ export const actions = {
     };
     // Keep ids, so re-importing a backup updates the same entries in the cloud instead of duplicating them.
     const entries = imported.entries.map((e) => ({ ...e, id: isUuid(e.id) ? e.id : newId(), updatedAt: now }));
-    const dates = [...new Set([...Object.keys(imported.water), ...Object.keys(imported.burned), ...Object.keys(imported.weights ?? {})])];
+    imported.exercises = Object.fromEntries(Object.entries(imported.exercises ?? {}).map(([d, list]) => [d, cleanExercises(list)]));
+    const dates = [...new Set([...Object.keys(imported.water), ...Object.keys(imported.burned), ...Object.keys(imported.weights ?? {}), ...Object.keys(imported.exercises)])];
     let next = markEntriesChanged({ ...imported, entries }, entries.map((e) => e.id));
     for (const d of dates) next = markDayChanged(next, d, now);
     setState(markSettingsChanged(next, now));

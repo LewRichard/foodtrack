@@ -5,6 +5,7 @@ import { averageHealthScore, sumNutrients } from "../../shared/nutrition.ts";
 import { addDays } from "./dates.ts";
 import type { AppState } from "./store.ts";
 import { series, weeklyRate } from "./weight.ts";
+import { burnedOn } from "./exercise.ts";
 
 const round = (n: number, digits = 0) => Math.round(n * 10 ** digits) / 10 ** digits;
 
@@ -23,7 +24,7 @@ export function buildWeek(s: AppState, weekEnd: string) {
       sugar: round(total.sugar),
       sodium: round(total.sodium),
       water: s.water[date] ?? 0,
-      burned: s.burned[date] ?? 0,
+      burned: burnedOn(s, date),
       weight: s.weights[date] ?? null,
       healthScore: averageHealthScore(entries),
       meals: entries.slice(0, 40).map((e) => ({

@@ -12,6 +12,7 @@ import { streak } from "./achievements.ts";
 import { addDays, todayKey } from "./dates.ts";
 import type { SharedFood } from "../../shared/sharedFood.ts";
 import { weekStart, weekXp } from "./game.ts";
+import { burnedByDay } from "./exercise.ts";
 
 // Community: profiles, friends, posts, comments, likes and chat, all stored in Supabase.
 // Who can see or do what is enforced by the database (supabase/community.sql); this file just asks.
@@ -738,7 +739,7 @@ let raceColumns = true; // false when supabase/game.sql hasn't been run yet
 /** My XP this week, in the shape the race stores. */
 export function myWeekSnapshot(today = todayKey()): { week_xp: number; week_start: string } {
   const s = getState();
-  return { week_xp: Math.min(100000, weekXp({ entries: s.entries, goals: s.goals, water: s.water, burned: s.burned }, today)), week_start: weekStart(today) };
+  return { week_xp: Math.min(100000, weekXp({ entries: s.entries, goals: s.goals, water: s.water, burned: burnedByDay(s) }, today)), week_start: weekStart(today) };
 }
 
 /** Publishes my streak (and my XP this week) if it changed since last time. Needs a Community profile. */

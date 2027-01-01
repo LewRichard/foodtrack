@@ -31,10 +31,11 @@ import { ALL_DONE_COINS, evaluateChallenges, type ChallengeState } from "../lib/
 import { useCountUp } from "../lib/motion.ts";
 import { recentMealPhoto } from "../lib/shareCard.ts";
 import type { ShareSource } from "./ShareCard.tsx";
+import { burnedByDay, burnedOn } from "../lib/exercise.ts";
 
 const ShareCardSheet = lazy(() => import("./ShareCard.tsx"));
 
-const inputOf = (s: Pick<AppState, "entries" | "goals" | "water" | "burned">): GameInput => ({ entries: s.entries, goals: s.goals, water: s.water, burned: s.burned });
+const inputOf = (s: Pick<AppState, "entries" | "goals" | "water" | "burned" | "exercises">): GameInput => ({ entries: s.entries, goals: s.goals, water: s.water, burned: burnedByDay(s) });
 
 /** Everything the game screens show, worked out from the diary. */
 export function useGame(date = todayKey()) {
@@ -50,7 +51,7 @@ export function useGame(date = todayKey()) {
       stage: lewStage(level.level),
       nextStage: nextStageLevel(level.level),
       coins: Math.max(0, coinsEarned(input) - state.coinsSpent),
-      day: dayGame(day, state.goals, state.water[date] ?? 0, state.burned[date] ?? 0, date),
+      day: dayGame(day, state.goals, state.water[date] ?? 0, burnedOn(state, date), date),
       water: state.water[date] ?? 0,
       week: weekXp(input),
       combo: proteinCombo(input),
@@ -228,7 +229,7 @@ export function LewPet({ onBack, onScan, onCoach }: { onBack: () => void; onScan
     for (let d = from; d <= today; d = addDays(d, 1)) {
       const entries = entriesForDate(state, d);
       if (entries.length) days++;
-      challenges += evaluateChallenges(d, { entries, goals: state.goals, water: state.water[d] ?? 0, burned: state.burned[d] ?? 0 }).filter((c) => c.done).length;
+      challenges += evaluateChallenges(d, { entries, goals: state.goals, water: state.water[d] ?? 0, burned: burnedOn(state, d) }).filter((c) => c.done).length;
     }
     const list: ShareSource[] = [{ kind: "week", xp: g.week, days, challenges, streak: g.streak.current }];
     list.push({ kind: "level", level: g.level.level, stage: t(STAGE_LABEL[LEW_STAGES[g.stage]]) });
@@ -240,7 +241,7 @@ export function LewPet({ onBack, onScan, onCoach }: { onBack: () => void; onScan
   }, []);
   const mood = petMood(g, new Date().getHours());
   const eaten = sumNutrients(entriesForDate(state, todayKey()));
-  const left = Math.max(0, Math.round(state.goals.calories - eaten.calories + (state.burned[todayKey()] ?? 0)));
+  const left = Math.max(0, Math.round(state.goals.calories - eaten.calories + burnedOn(state, todayKey())));
   const need = (icon: IconName, label: string, value: string, pct: number, color: string) => (
     <div className="pet-need">
       <span className="pet-need-ic" style={{ ["--c" as string]: color }}>
@@ -450,12 +451,12 @@ export function CelebrationHost({ onShare, onMoment }: { onShare?: (items: LogEn
         const items = added.filter((e) => e.date === today);
         if (!items.length) return;
         const after = { ...before, entries: [...before.entries, ...added] };
-        const dayBefore = dayGame(entriesForDate(before, today), before.goals, before.water[today] ?? 0, before.burned[today] ?? 0, today);
-        const dayAfter = dayGame(entriesForDate(after, today), after.goals, after.water[today] ?? 0, after.burned[today] ?? 0, today);
+        const dayBefore = dayGame(entriesForDate(before, today), before.goals, before.water[today] ?? 0, burnedOn(before, today), today);
+        const dayAfter = dayGame(entriesForDate(after, today), after.goals, after.water[today] ?? 0, burnedOn(after, today), today);
         const lvBefore = levelFor(totalXp(inputOf(before))).level;
         const lvAfter = levelFor(totalXp(inputOf(after))).level;
         const scores = items.map((e) => e.healthScore).filter((s): s is number => typeof s === "number" && s > 0);
-        const dayData = (s: AppState) => ({ entries: entriesForDate(s, today), goals: s.goals, water: s.water[today] ?? 0, burned: s.burned[today] ?? 0 });
+        const dayData = (s: AppState) => ({ entries: entriesForDate(s, today), goals: s.goals, water: s.water[today] ?? 0, burned: burnedOn(s, today) });
         const chBefore = evaluateChallenges(today, dayData(before));
         const chAfter = evaluateChallenges(today, dayData(after));
         const justDone = chAfter.filter((c, i) => c.done && !chBefore[i].done);

@@ -6485,6 +6485,7 @@ td .lew-empty {
   --tile-snack: #efe8ff;
   --tile-water: #e0f4fd;
   --tile-weight: #fde4ee;
+  --tile-exercise: #ffe7d1;
   --shadow: none;
   --radius: 20px;
   --mono: var(--g-font);
@@ -6516,6 +6517,7 @@ td .lew-empty {
   --tile-snack: #2c2542;
   --tile-water: #1a3040;
   --tile-weight: #3a2030;
+  --tile-exercise: #3d2616;
 }
 
 body {
@@ -10882,4 +10884,218 @@ select:focus {
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+/* ---- Exercise ---- */
+.tile-exercise {
+  background: var(--tile-exercise, #ffe7d1);
+}
+
+.ti-flame {
+  transform-origin: 24px 40px;
+  animation: ti-flame 1.6s ease-in-out infinite;
+}
+
+@keyframes ti-flame {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(-2deg);
+  }
+  50% {
+    transform: scale(0.94, 1.08) rotate(2deg);
+  }
+}
+
+.ex-entry {
+  cursor: default;
+}
+
+.ex-emoji {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  background: var(--tile-exercise, #ffe7d1);
+  color: var(--g-orange-d, #d96a00);
+}
+
+.ex-remove {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ex-remove:hover {
+  background: var(--border);
+}
+
+.ex-other .entry-kcal {
+  color: var(--text-2);
+}
+
+.ex-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.ex-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px 8px;
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.ex-tile:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.ex-tile span {
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.ex-tile small {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.ex-recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ex-picked {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ex-picked strong {
+  flex: 1;
+  font-size: 19px;
+}
+
+.ex-picked input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ex-big {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  background: var(--tile-exercise, #ffe7d1);
+}
+
+.ex-minutes {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.ex-minutes input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  height: 48px;
+}
+
+.ex-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ex-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.ex-levels button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 8px;
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ex-levels button b {
+  font-size: 15px;
+}
+
+.ex-levels button small {
+  font-size: 11.5px;
+  color: var(--text-2);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.ex-levels button.active {
+  border-color: var(--g-orange, #ff8a1f);
+  background: color-mix(in srgb, var(--g-orange, #ff8a1f) 12%, var(--surface));
+}
+
+.ex-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--g-orange, #ff8a1f) 12%, var(--surface));
+  color: var(--g-orange-d, #d96a00);
+  text-align: center;
+}
+
+.ex-result strong {
+  font-size: 30px;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.ex-result input {
+  width: 140px;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 800;
+  height: 52px;
 }

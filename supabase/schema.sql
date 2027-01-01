@@ -60,6 +60,10 @@ create index if not exists day_logs_user_synced on public.day_logs (user_id, syn
 alter table public.day_logs add column if not exists weight double precision
   check (weight is null or (weight >= 20 and weight <= 400));
 
+-- Workouts logged that day (list of { type, minutes, intensity, kcal, ... }). Added later; running this file again adds it.
+alter table public.day_logs add column if not exists exercises jsonb not null default '[]'::jsonb
+  check (jsonb_typeof(exercises) = 'array' and pg_column_size(exercises) <= 32768);
+
 -- Name, goals and body details (one row per user).
 create table if not exists public.user_settings (
   user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,

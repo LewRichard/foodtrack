@@ -26,8 +26,9 @@ import {
   loadRace,
   loadProfileCard,
   loadUserPosts,
-  updateBio,
+  updateProfileInfo,
   BIO_MAX,
+  NAME_MAX,
   type ProfileCard,
   myWeekSnapshot,
   loadMyStreak,
@@ -50,7 +51,6 @@ import {
   setLiked,
   syncNotificationLanguage,
   unblockUser,
-  updateDisplayName,
   useMyProfile,
   avatarUrl,
   USERNAME_PATTERN,
@@ -1173,7 +1173,13 @@ function Friends({
 export function EditProfile({ me, onClose }: { me: Profile; onClose: () => void }) {
   const { t } = useI18n();
   const [name, setName] = useState(me.display_name);
+  const [username, setUsername] = useState(me.username);
   const [bio, setBio] = useState(me.bio ?? "");
+  const usernameOk = USERNAME_PATTERN.test(username);
+  const canSave = name.trim().length > 0 && usernameOk;
+  const changed = name.trim() !== me.display_name || username !== me.username || bio.trim() !== (me.bio ?? "").trim();
+  // An old error (like a taken ID) goes away as soon as something is edited.
+  useEffect(() => setError(""), [name, username, bio]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -1228,37 +1234,53 @@ export function EditProfile({ me, onClose }: { me: Profile; onClose: () => void 
             }}
           />
         )}
-        <label className="stack">
-          <span className="label">{t("community.displayName")}</span>
-          <div className="row gap">
-            <input className="grow" value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} />
-            <button className="btn" disabled={busy || !name.trim() || name.trim() === me.display_name} onClick={() => run(() => updateDisplayName(name))}>
-              {t("common.save")}
-            </button>
-          </div>
-        </label>
-        <label className="stack">
-          <span className="row between">
-            <span className="label">{t("profile.bio")}</span>
-            <span className={`muted tiny ${bio.length >= BIO_MAX ? "error" : ""}`}>
-              {bio.length}/{BIO_MAX}
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (changed && canSave) void run(() => updateProfileInfo(me, { displayName: name, username, bio }));
+          }}
+        >
+          <label className="stack">
+            <span className="label">{t("community.displayName")}</span>
+            <input value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))} autoComplete="name" />
+            <span className="muted tiny">{t("community.displayNameHint")}</span>
+          </label>
+          <label className="stack">
+            <span className="label">{t("community.idLabel")}</span>
+            <div className="input-prefix">
+              <span aria-hidden="true">@</span>
+              <input
+                value={username}
+                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 20))}
+                autoCapitalize="off"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+            <span className={`tiny ${usernameOk ? "muted" : "error"}`}>{t("community.usernameRules")}</span>
+          </label>
+          <label className="stack">
+            <span className="row between">
+              <span className="label">{t("profile.bio")}</span>
+              <span className={`muted tiny ${bio.length >= BIO_MAX ? "error" : ""}`}>
+                {bio.length}/{BIO_MAX}
+              </span>
             </span>
-          </span>
-          <textarea
-            className="bio-input"
-            value={bio}
-            rows={3}
-            maxLength={BIO_MAX}
-            placeholder={t("profile.bioPlaceholder")}
-            onChange={(e) => setBio(e.target.value.slice(0, BIO_MAX))}
-          />
-          <button className="btn" disabled={busy || bio.trim() === (me.bio ?? "").trim()} onClick={() => run(() => updateBio(bio))}>
-            {t("profile.saveBio")}
+            <textarea
+              className="bio-input"
+              value={bio}
+              rows={3}
+              maxLength={BIO_MAX}
+              placeholder={t("profile.bioPlaceholder")}
+              onChange={(e) => setBio(e.target.value.slice(0, BIO_MAX))}
+            />
+          </label>
+          <button className="btn primary" disabled={busy || !changed || !canSave}>
+            {busy ? t("common.pleaseWait") : saved && !changed ? t("common.saved") : t("community.saveProfile")}
           </button>
-        </label>
-        <p className="muted small">@{me.username}</p>
-        {busy && <p className="muted small">{t("common.pleaseWait")}</p>}
-        {saved && !busy && <p className="small">{t("common.saved")}</p>}
+        </form>
+        {saved && !busy && !changed && <p className="small edit-saved">{t("community.profileSaved")}</p>}
         {error && <p className="error small">{error}</p>}
       </div>
     </Sheet>

@@ -17,6 +17,7 @@ import AvatarCropper from "./AvatarCropper.tsx";
 import ProfilePhoto from "./ProfilePhoto.tsx";
 import HealthSync from "./HealthSync.tsx";
 import Reminders from "./Reminders.tsx";
+import { syncCommunityName } from "../lib/community.ts";
 
 export default function Profile({ onEditGoals }: { onEditGoals: () => void }) {
   const state = useAppState();
@@ -28,6 +29,8 @@ export default function Profile({ onEditGoals }: { onEditGoals: () => void }) {
   const deviceLang = LANGUAGES.find((l) => l.code === deviceLanguage())!;
   const session = useSession();
   const [nameDraft, setNameDraft] = useState(name);
+  const [nameBusy, setNameBusy] = useState(false);
+  const [nameError, setNameError] = useState("");
   const [lastName, setLastName] = useState(name);
   if (name !== lastName) {
     // Name changed elsewhere (e.g. downloaded from your account): show the new one.
@@ -189,7 +192,7 @@ export default function Profile({ onEditGoals }: { onEditGoals: () => void }) {
 
       <Group title={t("profile.groupAccount")}>
         {cloudEnabled && <Row icon="cloud" title={t("account.title")} sub={session?.user.email ?? undefined} onClick={() => setOpen("account")} />}
-        <Row icon="user" title={t("profile.name")} value={name.trim() || "—"} onClick={() => setOpen("name")} />
+        <Row icon="user" title={t("profile.name")} value={name.trim() || "—"} onClick={() => (setNameError(""), setOpen("name"))} />
       </Group>
 
       <Group title={t("profile.groupSettings")}>
@@ -269,10 +272,25 @@ export default function Profile({ onEditGoals }: { onEditGoals: () => void }) {
             className="stack"
             onSubmit={(e) => {
               e.preventDefault();
-              actions.setName(nameDraft.trim());
-              close();
+              const next = nameDraft.trim().slice(0, 40);
+              actions.setName(next);
+              if (!cloudEnabled || !session) return close();
+              // Friends see the same name: the Community profile follows.
+              setNameBusy(true);
+              setNameError("");
+              syncCommunityName(next).then(
+                () => {
+                  setNameBusy(false);
+                  close();
+                },
+                (err) => {
+                  setNameBusy(false);
+                  setNameError(err instanceof Error ? err.message : String(err));
+                },
+              );
             }}
           >
+            <p className="muted small">{t("profile.nameHint")}</p>
             <input
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
@@ -281,8 +299,9 @@ export default function Profile({ onEditGoals }: { onEditGoals: () => void }) {
               autoComplete="given-name"
               autoFocus
             />
-            <button className="btn primary" disabled={nameDraft.trim() === name}>
-              {t("common.save")}
+            {nameError && <p className="error small">{nameError}</p>}
+            <button className="btn primary" disabled={nameBusy || !nameDraft.trim() || nameDraft.trim() === name}>
+              {nameBusy ? t("common.pleaseWait") : t("common.save")}
             </button>
           </form>
         </Sheet>

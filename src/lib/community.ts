@@ -171,8 +171,11 @@ export async function loadMyProfile(): Promise<Profile | null> {
     ({ data, error } = await client.from("profiles").select(MY_COLUMNS()).eq("id", id).maybeSingle());
   }
   fail(error);
-  setMyProfile(data as Profile | null);
-  return data as Profile | null;
+  const loaded = data as Profile | null;
+  // Someone who never set a name in the app is greeted by their Community name.
+  if (loaded?.display_name && !getState().name.trim()) actions.setName(loaded.display_name);
+  setMyProfile(loaded);
+  return loaded;
 }
 
 let profileError = "";
@@ -256,10 +259,48 @@ export async function updateDisplayName(name: string): Promise<Profile> {
     .select(MY_COLUMNS())
     .single();
   fail(error);
+  if (getState().name.trim() !== name.trim()) actions.setName(name.trim().slice(0, 40));
   return saved(data);
 }
 
 export const BIO_MAX = 160;
+export const NAME_MAX = 40;
+
+/**
+ * Saves my Community profile in one go: display name, ID (@username) and bio (only what changed).
+ * The display name is also the name the app greets me with, so the two never drift apart.
+ */
+export async function updateProfileInfo(current: Profile, next: { displayName: string; username: string; bio: string }): Promise<Profile> {
+  const patch: Record<string, string> = {};
+  const name = next.displayName.trim().slice(0, NAME_MAX);
+  const username = next.username.trim().toLowerCase();
+  const bio = next.bio.replace(/\s+\n/g, "\n").trim().slice(0, BIO_MAX);
+  if (!name) throw new CommunityError(t("community.nameRequired"));
+  if (name !== current.display_name) patch.display_name = name;
+  if (username !== current.username) {
+    if (!USERNAME_PATTERN.test(username)) throw new CommunityError(t("community.usernameRules"));
+    patch.username = username;
+  }
+  if (bio !== (current.bio ?? "")) patch.bio = bio;
+  if (!Object.keys(patch).length) return current;
+  const { data, error } = await (await db()).from("profiles").update(patch).eq("id", await me()).select(MY_COLUMNS()).single();
+  if (patch.bio !== undefined && missingBio(error)) throw new CommunityError(t("community.notSetUp"));
+  fail(error);
+  if (patch.display_name) actions.setName(name);
+  return saved(data);
+}
+
+/**
+ * After the name is changed in Profile → Your name: the Community display name follows, so
+ * friends see the new name too. Does nothing without a Community profile.
+ */
+export async function syncCommunityName(name: string): Promise<void> {
+  const clean = name.trim().slice(0, NAME_MAX);
+  if (!clean) return;
+  if (myProfile === undefined) await loadMyProfile().catch(() => null);
+  if (!myProfile || myProfile.display_name === clean) return;
+  await updateDisplayName(clean);
+}
 
 export async function updateBio(bio: string): Promise<Profile> {
   const clean = bio.replace(/\s+\n/g, "\n").trim().slice(0, BIO_MAX);

@@ -6,6 +6,7 @@ import { projectedGoalDate, series, weeklyRate, weightAxis, type WeighIn } from 
 import Sheet from "./Sheet.tsx";
 import { Icon } from "./Icon.tsx";
 import { LewCard } from "./LewCard.tsx";
+import { TileIcon } from "./TileIcon.tsx";
 
 const MIN_KG = 20;
 const MAX_KG = 400;
@@ -134,7 +135,7 @@ export function WeightTile({ date }: { date: string }) {
     <section className="card meal">
       <div className="meal-head">
         <span className="tile tile-weight" aria-hidden="true">
-          <Icon name="scale" />
+          <TileIcon kind="weight" />
         </span>
         <div className="meal-title">
           <h3>{t("weight.title")}</h3>

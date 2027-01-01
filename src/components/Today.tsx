@@ -6,7 +6,6 @@ import { cloudEnabled, useSession } from "../lib/cloud.ts";
 import { APPLE_HEALTH_ENABLED } from "../lib/health.ts";
 import { actions, entriesForDate, foodOf, useAppState, useSaveFailed } from "../lib/store.ts";
 import {
-  MEAL_ICONS,
   MEAL_TYPES,
   suggestedMealKcal,
   type LogEntry,
@@ -32,6 +31,7 @@ import WeekStrip from "./WeekStrip.tsx";
 import { isLocked, usePlan } from "../lib/plan.ts";
 import { PremiumTag } from "./Premium.tsx";
 import { useCountUp } from "../lib/motion.ts";
+import { TileIcon } from "./TileIcon.tsx";
 
 const GLASS_ML = 250;
 const WATER_GOAL = 8;
@@ -222,7 +222,7 @@ export default function Today({
           <section key={meal} className="card meal">
             <div className="meal-head">
               <span className={`tile tile-${meal}`} aria-hidden="true">
-                <Icon name={MEAL_ICONS[meal]} />
+                <TileIcon kind={meal} />
               </span>
               <div className="meal-title">
                 <h3>{t(`meal.${meal}`)}</h3>
@@ -270,7 +270,7 @@ export default function Today({
       <section className="card meal">
         <div className="meal-head">
           <span className="tile tile-water" aria-hidden="true">
-            <Icon name="droplet" />
+            <TileIcon kind="water" />
           </span>
           <div className="meal-title">
             <h3>{t("today.water")}</h3>

@@ -9426,3 +9426,166 @@ select:focus {
   animation: none !important;
   transition: none !important;
 }
+
+/* ---- Tile icons: animated meal, water and weight icons on the Diary ---- */
+.tile-icon {
+  display: block;
+  overflow: visible;
+}
+
+.ti-steam {
+  opacity: 0;
+  animation: ti-steam 2.4s ease-in-out infinite;
+}
+
+@keyframes ti-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+.ti-leaf {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ti-bob 1.8s ease-in-out infinite;
+}
+
+@keyframes ti-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2.5px) rotate(6deg);
+  }
+}
+
+.ti-apple {
+  transform-origin: 24px 42px;
+  animation: ti-apple 3s ease-in-out infinite;
+}
+
+.ti-apple-leaf {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: ti-leaf-flap 3s ease-in-out infinite;
+}
+
+.ti-shine {
+  animation: ti-shine 3s ease-in-out infinite;
+}
+
+@keyframes ti-apple {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes ti-leaf-flap {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+
+@keyframes ti-shine {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.ti-drop {
+  animation: ti-drop 2.2s cubic-bezier(0.5, 0, 0.6, 1) infinite;
+}
+
+.ti-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: ti-ripple 2.2s ease-out infinite;
+}
+
+@keyframes ti-drop {
+  0% {
+    transform: translateY(-6px) scale(1, 1);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(2px) scale(1, 1);
+  }
+  65% {
+    transform: translateY(3px) scale(1.1, 0.9);
+  }
+  80%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+    opacity: 1;
+  }
+}
+
+@keyframes ti-ripple {
+  0%,
+  55% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  65% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+
+.ti-needle {
+  transform-origin: 24px 22px;
+  animation: ti-needle 2.6s ease-in-out infinite;
+}
+
+@keyframes ti-needle {
+  0%,
+  100% {
+    transform: rotate(-35deg);
+  }
+  40% {
+    transform: rotate(28deg);
+  }
+  60% {
+    transform: rotate(12deg);
+  }
+  75% {
+    transform: rotate(20deg);
+  }
+}
+
+/* The lunch leaves move only a little, and each in its own time */
+.ti-leaves .ti-leaf:nth-child(2) {
+  animation-duration: 2.1s;
+}
+
+.ti-leaves .ti-leaf:nth-child(3) {
+  animation-duration: 1.6s;
+}

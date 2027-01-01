@@ -20,6 +20,7 @@ import { MAX_MENU_PHOTOS } from "../shared/menu.ts";
 import { handlePaddleEvent, paddleConfigFromEnv, portalLink, verifyPaddleSignature } from "./paddle.ts";
 import { limitFreeScans, planConfigFromEnv, requirePremium, supabasePlanStore, usageDay } from "./plans.ts";
 import { pushConfigFromEnv, runReminders, sendPush, supabaseReminderDeps } from "./push.ts";
+import { isBillingError } from "./aiErrors.ts";
 
 const MEDIA_TYPES: ImageMediaType[] = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // Claude's per-image limit
@@ -206,13 +207,18 @@ const validateUpload: RequestHandler = (req, res, next) => {
 function sendAiError(res: Response, error: unknown) {
   if (error instanceof AnalysisError) {
     res.status(error.status).json({ error: error.message, code: error.code });
-  } else if (error instanceof Anthropic.AuthenticationError) {
-    res.status(500).json({ error: "Server API key is missing or invalid. Set ANTHROPIC_API_KEY.", code: "server_key" });
+  } else if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
+    console.error("Claude API key rejected:", error.status, error.message);
+    res.status(503).json({ error: "The AI service isn't available right now. Please try again later.", code: "server_key" });
   } else if (error instanceof Anthropic.RateLimitError) {
     res.status(429).json({ error: "Too many requests — please try again in a moment.", code: "busy" });
+  } else if (error instanceof Anthropic.BadRequestError && isBillingError(error.message)) {
+    console.error("Claude API billing problem:", error.message);
+    res.status(503).json({ error: "The AI service isn't available right now. Please try again later.", code: "ai_billing" });
   } else if (error instanceof Anthropic.BadRequestError) {
     res.status(400).json({ error: `Request rejected: ${error.message}`, code: "bad_image" });
   } else if (error instanceof Anthropic.APIError) {
+    console.error("Claude API error:", error.status, error.message);
     res.status(502).json({ error: `AI service error (${error.status ?? "network"}).`, code: "ai_error" });
   } else {
     console.error(error);

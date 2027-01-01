@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { sumNutrients } from "../../shared/nutrition.ts";
 import { cleanSharedFood, type SharedFood } from "../../shared/sharedFood.ts";
@@ -24,6 +24,11 @@ import {
   loadFeed,
   loadLeaderboard,
   loadRace,
+  loadProfileCard,
+  loadUserPosts,
+  updateBio,
+  BIO_MAX,
+  type ProfileCard,
   myWeekSnapshot,
   loadMyStreak,
   myGlobalRank,
@@ -68,6 +73,7 @@ import Sheet from "./Sheet.tsx";
 import { Icon } from "./Icon.tsx";
 import { LewCard } from "./LewCard.tsx";
 import { InviteCard } from "./Invite.tsx";
+import { haptic } from "../lib/motion.ts";
 
 type Section = "feed" | "chats" | "friends" | "leaderboard";
 type Person = Pick<Profile, "id" | "username" | "display_name" | "avatar_path">;
@@ -230,6 +236,8 @@ function Home({ profile, alerts }: { profile: Profile; alerts: { messages: numbe
     void syncNotificationLanguage().catch(() => {});
   }, []);
   const [chatWith, setChatWith] = useState<Person | null>(null);
+  const [viewing, setViewing] = useState<Person | null>(null);
+  const [editingMe, setEditingMe] = useState(false);
   const [connections, setConnections] = useState<Connection[]>([]);
 
   const reloadConnections = useCallback(() => {
@@ -263,7 +271,20 @@ function Home({ profile, alerts }: { profile: Profile; alerts: { messages: numbe
   ];
 
   return (
+    <OpenProfileContext.Provider value={setViewing}>
     <div className="page community">
+      {viewing && (
+        <PersonPage
+          key={viewing.id}
+          person={viewing}
+          me={profile}
+          onClose={() => setViewing(null)}
+          onChat={setChatWith}
+          onEdit={() => setEditingMe(true)}
+          onChanged={reloadConnections}
+        />
+      )}
+      {editingMe && <EditProfile me={profile} onClose={() => setEditingMe(false)} />}
       <div className="row between">
         <h1 className="page-title">{t("community.title")}</h1>
         <span className="row gap-sm">
@@ -298,6 +319,7 @@ function Home({ profile, alerts }: { profile: Profile; alerts: { messages: numbe
       )}
       {section === "leaderboard" && <Leaderboard me={profile} friendIds={friends.map((f) => f.id)} onFindFriends={() => setSection("friends")} />}
     </div>
+    </OpenProfileContext.Provider>
   );
 }
 
@@ -409,14 +431,25 @@ export function Avatar({ name, path, size = "md" }: { name: string; path?: strin
   );
 }
 
-function PersonRow({ person, children }: { person: Pick<Profile, "username" | "display_name" | "avatar_path">; children?: React.ReactNode }) {
-  return (
-    <div className="person-row">
+function PersonRow({ person, children }: { person: Pick<Profile, "username" | "display_name" | "avatar_path"> & { id?: string }; children?: React.ReactNode }) {
+  const face = (
+    <>
       <Avatar name={person.display_name || person.username} path={person.avatar_path} />
       <span className="person-name">
         <strong>{person.display_name || person.username}</strong>
         <span className="muted small">@{person.username}</span>
       </span>
+    </>
+  );
+  return (
+    <div className="person-row">
+      {person.id ? (
+        <ProfileLink person={person as Person} className="person-open">
+          {face}
+        </ProfileLink>
+      ) : (
+        face
+      )}
       {children && <span className="person-actions">{children}</span>}
     </div>
   );
@@ -642,9 +675,13 @@ function PostCard({ post, me, onChange, onOpen }: { post: Post; me: Profile; onC
   return (
     <article className="card post">
       <header className="post-head">
-        <Avatar name={author.display_name || author.username} path={author.avatar_path} />
+        <ProfileLink person={{ id: post.author, username: author.username, display_name: author.display_name, avatar_path: author.avatar_path }}>
+          <Avatar name={author.display_name || author.username} path={author.avatar_path} />
+        </ProfileLink>
         <span className="person-name">
-          <strong>{author.display_name || author.username}</strong>
+          <ProfileLink person={{ id: post.author, username: author.username, display_name: author.display_name, avatar_path: author.avatar_path }} className="name">
+            <strong>{author.display_name || author.username}</strong>
+          </ProfileLink>
           <span className="muted small">
             @{author.username} · {timeAgo(Date.parse(post.created_at), locale)} ·{" "}
             <span title={post.visibility === "public" ? t("community.public") : t("community.friendsOnly")}>
@@ -1136,6 +1173,7 @@ function Friends({
 export function EditProfile({ me, onClose }: { me: Profile; onClose: () => void }) {
   const { t } = useI18n();
   const [name, setName] = useState(me.display_name);
+  const [bio, setBio] = useState(me.bio ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -1198,6 +1236,25 @@ export function EditProfile({ me, onClose }: { me: Profile; onClose: () => void 
               {t("common.save")}
             </button>
           </div>
+        </label>
+        <label className="stack">
+          <span className="row between">
+            <span className="label">{t("profile.bio")}</span>
+            <span className={`muted tiny ${bio.length >= BIO_MAX ? "error" : ""}`}>
+              {bio.length}/{BIO_MAX}
+            </span>
+          </span>
+          <textarea
+            className="bio-input"
+            value={bio}
+            rows={3}
+            maxLength={BIO_MAX}
+            placeholder={t("profile.bioPlaceholder")}
+            onChange={(e) => setBio(e.target.value.slice(0, BIO_MAX))}
+          />
+          <button className="btn" disabled={busy || bio.trim() === (me.bio ?? "").trim()} onClick={() => run(() => updateBio(bio))}>
+            {t("profile.saveBio")}
+          </button>
         </label>
         <p className="muted small">@{me.username}</p>
         {busy && <p className="muted small">{t("common.pleaseWait")}</p>}
@@ -1857,5 +1914,246 @@ function AddSharedSheet({ food, onClose }: { food: SharedFood; onClose: () => vo
         </div>
       )}
     </Sheet>
+  );
+}
+
+// ---- Profile pages ---------------------------------------------------------------------------------------
+
+/** Opens someone's profile page from anywhere in Community (a post, a friend, the leaderboard). */
+export const OpenProfileContext = createContext<((p: Person) => void) | null>(null);
+
+/** A name and photo that open the person's profile page when tapped. */
+function ProfileLink({ person, className = "", children }: { person: Person; className?: string; children: React.ReactNode }) {
+  const open = useContext(OpenProfileContext);
+  const { t } = useI18n();
+  if (!open) return <>{children}</>;
+  return (
+    <button className={`profile-link ${className}`} onClick={() => open(person)} aria-label={t("profile.openOf", { name: person.display_name || person.username })}>
+      {children}
+    </button>
+  );
+}
+
+function PersonPage({
+  person,
+  me,
+  onClose,
+  onChat,
+  onEdit,
+  onChanged,
+}: {
+  person: Person;
+  me: Profile;
+  onClose: () => void;
+  onChat: (p: Person) => void;
+  onEdit: () => void;
+  onChanged: () => void;
+}) {
+  const { t, num, date: fmt } = useI18n();
+  const [card, setCard] = useState<ProfileCard | null | undefined>(undefined);
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [confirmUnfriend, setConfirmUnfriend] = useState(false);
+  const isMe = person.id === me.id;
+
+  // The profile and the posts load separately, so one failing doesn't hide the other.
+  const load = useCallback(async () => {
+    setError("");
+    await Promise.all([
+      loadProfileCard(person.id).then(setCard, (e) => {
+        setError(message(e));
+        setCard((old) => (old === undefined ? null : old));
+      }),
+      loadUserPosts(person.id).then(
+        (p) => {
+          setPosts(p.posts);
+          setMore(p.more);
+        },
+        (e) => {
+          setError(message(e));
+          setPosts((old) => old ?? []);
+        },
+      ),
+    ]);
+  }, [person.id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function act(fn: () => Promise<unknown>) {
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+      haptic();
+      await load();
+      onChanged();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadMore() {
+    if (!posts?.length) return;
+    try {
+      const page = await loadUserPosts(person.id, posts[posts.length - 1].created_at);
+      setPosts([...posts, ...page.posts]);
+      setMore(page.more);
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+
+  // Shown straight away from what was tapped, then filled in from the profile card.
+  const shown: Person & { bio?: string } = card ?? person;
+  const name = shown.display_name || shown.username;
+  const state = card?.state ?? (isMe ? "self" : undefined);
+
+  return createPortal(
+    <div className="pp game" role="dialog" aria-modal="true" aria-label={name}>
+      <header className="pp-top">
+        <button className="gl-back" onClick={onClose} aria-label={t("common.back")}>
+          <Icon name="chevron-left" size={22} strokeWidth={2.6} />
+        </button>
+        <strong>@{shown.username}</strong>
+        {!isMe && card && (
+          <button className="gl-back" onClick={() => setMenu(true)} aria-label={t("community.more")}>
+            <Icon name="more" size={20} />
+          </button>
+        )}
+      </header>
+
+      <div className="pp-scroll">
+        <section className="pp-hero">
+          <Avatar name={name} path={shown.avatar_path} size="lg" />
+          <h2>{name}</h2>
+          <span className="muted">@{shown.username}</span>
+          {card?.bio ? <p className="pp-bio">{card.bio}</p> : isMe && card ? <p className="pp-bio empty">{t("profile.noBio")}</p> : null}
+          {card && <span className="muted small">{t("profile.joined", { date: fmt(new Date(card.joined), { month: "long", year: "numeric" }) })}</span>}
+        </section>
+
+        {card && (
+          <div className="pp-stats">
+            <div>
+              <b>
+                <Icon name="flame" size={18} strokeWidth={2.6} /> {card.streak_days !== null ? num(card.streak_days) : "–"}
+              </b>
+              <small>{t("share.stat.streak")}</small>
+            </div>
+            <div>
+              <b>{num(card.friend_count)}</b>
+              <small>{t("community.friends")}</small>
+            </div>
+            <div>
+              <b>{num(card.post_count)}</b>
+              <small>{t("profile.posts")}</small>
+            </div>
+          </div>
+        )}
+
+        <div className="pp-actions">
+          {state === "self" && (
+            <button className="btn primary grow" onClick={onEdit}>
+              <Icon name="pen" size={16} /> {t("community.editProfile")}
+            </button>
+          )}
+          {state === "none" && (
+            <button className="btn primary grow" disabled={busy} onClick={() => act(() => sendFriendRequest(person.id))}>
+              <Icon name="plus" size={16} /> {t("community.addFriend")}
+            </button>
+          )}
+          {state === "outgoing" && (
+            <button className="btn grow" disabled={busy} onClick={() => act(() => removeFriend(person.id))}>
+              <Icon name="hourglass" size={16} /> {t("profile.requested")}
+            </button>
+          )}
+          {state === "incoming" && (
+            <>
+              <button className="btn primary grow" disabled={busy} onClick={() => act(() => answerFriendRequest(person.id, true))}>
+                <Icon name="check" size={16} /> {t("community.accept")}
+              </button>
+              <button className="btn" disabled={busy} onClick={() => act(() => answerFriendRequest(person.id, false))}>
+                {t("community.decline")}
+              </button>
+            </>
+          )}
+          {state === "friend" && (
+            <>
+              <button className="btn grow pp-friends" onClick={() => setConfirmUnfriend(true)}>
+                <Icon name="check" size={16} /> {t("profile.friends")}
+              </button>
+              <button
+                className="btn primary grow"
+                onClick={() => {
+                  onClose();
+                  onChat(person);
+                }}
+              >
+                <Icon name="message" size={16} /> {t("community.message")}
+              </button>
+            </>
+          )}
+        </div>
+        {confirmUnfriend && (
+          <p className="small center pp-confirm">
+            {t("profile.unfriendConfirm", { name })}{" "}
+            <button className="link" onClick={() => (setConfirmUnfriend(false), act(() => removeFriend(person.id)))}>
+              {t("profile.unfriend")}
+            </button>{" "}
+            <button className="link" onClick={() => setConfirmUnfriend(false)}>
+              {t("common.cancel")}
+            </button>
+          </p>
+        )}
+        {error && <p className="error small center">{error}</p>}
+        {card === null && !error && <p className="muted center">{t("profile.unavailable")}</p>}
+
+        <h3 className="pp-section">{t("profile.posts")}</h3>
+        {posts === null && !error && <div className="spinner dark center-spinner" />}
+        {posts && posts.length === 0 && <p className="muted small center">{isMe ? t("profile.noPostsMe") : t("profile.noPosts", { name })}</p>}
+        {posts?.map((p) => (
+          <PostCard key={p.id} post={p} me={me} onChange={(next) => setPosts((list) => (list ?? []).flatMap((x) => (x.id === p.id ? (next ? [next] : []) : [x])))} />
+        ))}
+        {more && (
+          <button className="btn center-btn" onClick={() => void loadMore()}>
+            {t("community.loadMore")}
+          </button>
+        )}
+      </div>
+
+      {menu && (
+        <Sheet title={name} onClose={() => setMenu(false)}>
+          <div className="stack">
+            <button
+              className="btn"
+              onClick={() => {
+                setMenu(false);
+                setReporting(true);
+              }}
+            >
+              <Icon name="alert" size={16} /> {t("community.report")}
+            </button>
+            <button
+              className="btn danger"
+              onClick={() => {
+                setMenu(false);
+                void act(() => blockUser(person.id)).then(onClose);
+              }}
+            >
+              {t("community.block", { name })}
+            </button>
+          </div>
+        </Sheet>
+      )}
+      {reporting && <ReportSheet target="user" id={person.id} onClose={() => setReporting(false)} />}
+    </div>,
+    document.body,
   );
 }

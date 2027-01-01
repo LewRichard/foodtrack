@@ -21,6 +21,17 @@ export interface Profile {
   username: string;
   display_name: string;
   avatar_path: string | null;
+  bio?: string; // missing until supabase/profile-page.sql has been run
+}
+
+/** What a profile page shows (from profile_card). */
+export interface ProfileCard extends Profile {
+  bio: string;
+  joined: string;
+  state: ConnectionState | "self";
+  friend_count: number;
+  post_count: number;
+  streak_days: number | null;
 }
 
 export type ConnectionState = "friend" | "incoming" | "outgoing" | "none";
@@ -146,9 +157,19 @@ function setMyProfile(p: Profile | null | undefined) {
   profileListeners.forEach((fn) => fn());
 }
 
+// The bio column arrives with supabase/profile-page.sql; until then profiles are read without it.
+let bioColumn = true;
+const MY_COLUMNS = () => (bioColumn ? "id, username, display_name, avatar_path, bio" : "id, username, display_name, avatar_path");
+const missingBio = (error: { message: string } | null) => Boolean(error && /bio/.test(error.message) && /column|schema cache/i.test(error.message));
+
 export async function loadMyProfile(): Promise<Profile | null> {
   const id = await me();
-  const { data, error } = await (await db()).from("profiles").select("id, username, display_name, avatar_path").eq("id", id).maybeSingle();
+  const client = await db();
+  let { data, error } = await client.from("profiles").select(MY_COLUMNS()).eq("id", id).maybeSingle();
+  if (bioColumn && missingBio(error)) {
+    bioColumn = false;
+    ({ data, error } = await client.from("profiles").select(MY_COLUMNS()).eq("id", id).maybeSingle());
+  }
   fail(error);
   setMyProfile(data as Profile | null);
   return data as Profile | null;
@@ -232,10 +253,27 @@ export async function updateDisplayName(name: string): Promise<Profile> {
     .from("profiles")
     .update({ display_name: name.trim().slice(0, 40) })
     .eq("id", await me())
-    .select("id, username, display_name, avatar_path")
+    .select(MY_COLUMNS())
     .single();
   fail(error);
   return saved(data);
+}
+
+export const BIO_MAX = 160;
+
+export async function updateBio(bio: string): Promise<Profile> {
+  const clean = bio.replace(/\s+\n/g, "\n").trim().slice(0, BIO_MAX);
+  const { data, error } = await (await db()).from("profiles").update({ bio: clean }).eq("id", await me()).select(MY_COLUMNS()).single();
+  if (missingBio(error)) throw new CommunityError(t("community.notSetUp"));
+  fail(error);
+  return saved(data);
+}
+
+/** A person's profile page, or null if it isn't available (they blocked me, or I them). */
+export async function loadProfileCard(id: string): Promise<ProfileCard | null> {
+  const { data, error } = await (await db()).rpc("profile_card", { target: id });
+  fail(error);
+  return ((data as ProfileCard[] | null) ?? [])[0] ?? null;
 }
 
 /** Shares a just-saved profile with every screen (reloading it if the save didn't send it back). */
@@ -332,6 +370,16 @@ async function withExtras(rows: Omit<Post, "liked" | "imageUrl">[]): Promise<Pos
 }
 
 /** A page of posts, newest first. "friends" = my friends and me; "explore" = everyone's public posts. */
+/** One person's posts that I'm allowed to see, newest first. */
+export async function loadUserPosts(author: string, before?: string): Promise<{ posts: Post[]; more: boolean }> {
+  let query = (await db()).from("posts").select(POST_FIELDS).eq("author", author).order("created_at", { ascending: false }).limit(PAGE);
+  if (before) query = query.lt("created_at", before);
+  const { data, error } = await query;
+  fail(error);
+  const rows = (data ?? []) as unknown as Omit<Post, "liked" | "imageUrl">[];
+  return { posts: await withExtras(rows), more: rows.length === PAGE };
+}
+
 export async function loadFeed(kind: "friends" | "explore", friendIds: string[], before?: string): Promise<{ posts: Post[]; more: boolean }> {
   const client = await db();
   let query = client.from("posts").select(POST_FIELDS).order("created_at", { ascending: false }).limit(PAGE);

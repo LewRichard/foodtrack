@@ -136,3 +136,15 @@ the device through sign-up, and once the person has a Community profile the frie
 Run **`supabase/invites.sql`** once in the SQL Editor (after `community.sql`). It adds the `invites` table and
 the `my_invite_code`, `reset_invite_code`, `invite_owner` (readable signed out: name and photo only) and
 `accept_invite` functions.
+
+## Profile pages and bios
+
+Tapping a name or photo in the feed, in Friends or in search results opens that person's page: photo,
+name, bio, when they joined, their streak (when they've made it public or we're friends), how many
+friends they have and how many of their posts I can see, the right button for how we're connected (Add
+friend, Requested, Accept/Decline, Friends + Message, or Edit profile on my own page), their posts, and
+Report/Block in the ⋯ menu. People who blocked each other see nothing.
+
+Bios (up to 160 characters) are edited in Community → Edit profile. Run **`supabase/profile-page.sql`**
+once (after `community.sql`): it adds `profiles.bio` and the `profile_card(target)` function. Until then the
+app keeps working without bios.

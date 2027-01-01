@@ -18,7 +18,7 @@ export function resolveTheme(pref: ThemePref): "light" | "dark" {
 }
 
 // Browser toolbar colour, matching each theme's background.
-const BAR_COLORS = { light: "#f4f7f3", dark: "#0f1210" } as const;
+const BAR_COLORS = { light: "#ffffff", dark: "#16151c" } as const;
 
 function apply(pref: ThemePref) {
   const theme = resolveTheme(pref);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useI18n, type MessageKey } from "../i18n/index.ts";
 import {
   ALL_DONE_COINS,
@@ -9,6 +9,8 @@ import {
 import { parseDateKey, todayKey } from "../lib/dates.ts";
 import { entriesForDate, useAppState } from "../lib/store.ts";
 import { Icon, type IconName } from "./Icon.tsx";
+
+const ShareCardSheet = lazy(() => import("./ShareCard.tsx"));
 
 export const CHALLENGE_ICONS: Record<ChallengeId, IconName> = {
   breakfast: "coffee",
@@ -65,6 +67,7 @@ export function DailyChallenges({ date }: { date: string }) {
   const allDone = done === list.length;
   const isToday = date === todayKey();
   const [open, setOpen] = useState(false); // folded until tapped
+  const [sharing, setSharing] = useState(false);
   const [, tick] = useState(0);
   useEffect(() => {
     if (!isToday) return;
@@ -180,8 +183,18 @@ export function DailyChallenges({ date }: { date: string }) {
             {allDone
               ? t("ch.allDone", { n: ALL_DONE_COINS })
               : t("ch.bonus", { n: ALL_DONE_COINS })}
-          </p>
+            {allDone && (
+          <button className="ch-share" onClick={() => setSharing(true)}>
+            <Icon name="send" size={15} strokeWidth={2.4} /> {t("share.shareBtn")}
+          </button>
+        )}
+      </p>
         </>
+      )}
+      {sharing && (
+        <Suspense fallback={null}>
+          <ShareCardSheet sources={[{ kind: "challenges", titles: list.map(title) }]} outfit={state.outfit} onClose={() => setSharing(false)} />
+        </Suspense>
       )}
     </section>
   );

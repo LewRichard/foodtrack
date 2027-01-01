@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useI18n, type MessageKey } from "../i18n/index.ts";
 import { badges, newBadges, streak, type Badge } from "../lib/achievements.ts";
 import { actions, useAppState } from "../lib/store.ts";
@@ -6,6 +6,8 @@ import { cloudEnabled, useSession } from "../lib/cloud.ts";
 import { Icon } from "./Icon.tsx";
 import Sheet from "./Sheet.tsx";
 import { useCelebrating } from "./Game.tsx";
+
+const ShareCardSheet = lazy(() => import("./ShareCard.tsx"));
 
 const name = (b: Badge) => `badge.${b.id}` as MessageKey;
 const desc = (b: Badge) => `badge.${b.id}.desc` as MessageKey;
@@ -115,6 +117,7 @@ export function BadgeCelebration() {
   const all = useMemo(() => badges(state), [state]);
   const fresh = state.seenBadges === null ? [] : newBadges(all, state.seenBadges);
   const celebrating = useCelebrating(); // let the meal celebration finish first
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     if (state.seenBadges === null) actions.markBadgesSeen(all.filter((b) => b.earned).map((b) => b.id));
@@ -136,10 +139,24 @@ export function BadgeCelebration() {
             <p className="muted small">{t(desc(b))}</p>
           </div>
         ))}
-        <button className="btn primary" onClick={close}>
-          {t("streak.great")}
-        </button>
+        <div className="row gap">
+          <button className="btn" onClick={() => setSharing(true)}>
+            <Icon name="send" size={16} /> {t("share.shareBtn")}
+          </button>
+          <button className="btn primary grow" onClick={close}>
+            {t("streak.great")}
+          </button>
+        </div>
       </div>
+      {sharing && (
+        <Suspense fallback={null}>
+          <ShareCardSheet
+            sources={fresh.map((b) => ({ kind: "badge" as const, icon: b.icon, title: t(name(b)), desc: t(desc(b)) }))}
+            outfit={state.outfit}
+            onClose={() => setSharing(false)}
+          />
+        </Suspense>
+      )}
     </Sheet>
   );
 }

@@ -9872,3 +9872,57 @@ select:focus {
     transform: translateY(-6px);
   }
 }
+
+/* ---- Share cards ---- */
+.share-card-preview {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.share-card-preview img {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 1080 / 1350;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  margin: 12px auto;
+}
+
+.share-card-tabs {
+  overflow-x: auto;
+}
+
+.share-card-tabs button {
+  white-space: nowrap;
+}
+
+.cele-friends {
+  align-self: center;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.ch-share {
+  margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--g-berry);
+  font-family: var(--g-font);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 2px 10px;
+}
+
+.pet-share {
+  margin-left: 8px;
+}

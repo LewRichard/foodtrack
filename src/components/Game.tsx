@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { sumNutrients } from "../../shared/nutrition.ts";
 import { useI18n, type MessageKey } from "../i18n/index.ts";
 import { streak } from "../lib/achievements.ts";
-import { todayKey } from "../lib/dates.ts";
+import { addDays, todayKey } from "../lib/dates.ts";
 import {
   CHEST_COINS,
   coinsEarned,
@@ -16,6 +16,7 @@ import {
   proteinCombo,
   totalXp,
   WATER_GOAL,
+  weekStart,
   weekXp,
   type GameInput,
 } from "../lib/game.ts";
@@ -28,6 +29,10 @@ import { sleepyHour, TapBino } from "./LewCard.tsx";
 import { useChallengeTitle } from "./Challenges.tsx";
 import { ALL_DONE_COINS, evaluateChallenges, type ChallengeState } from "../lib/challenges.ts";
 import { useCountUp } from "../lib/motion.ts";
+import { recentMealPhoto } from "../lib/shareCard.ts";
+import type { ShareSource } from "./ShareCard.tsx";
+
+const ShareCardSheet = lazy(() => import("./ShareCard.tsx"));
 
 const inputOf = (s: Pick<AppState, "entries" | "goals" | "water" | "burned">): GameInput => ({ entries: s.entries, goals: s.goals, water: s.water, burned: s.burned });
 
@@ -213,6 +218,23 @@ export function LewPet({ onBack, onScan, onCoach }: { onBack: () => void; onScan
   const g = useGame();
   const [shop, setShop] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
+  const [cards, setCards] = useState<ShareSource[] | null>(null);
+
+  function weekCards(): ShareSource[] {
+    const today = todayKey();
+    const from = weekStart(today);
+    let days = 0;
+    let challenges = 0;
+    for (let d = from; d <= today; d = addDays(d, 1)) {
+      const entries = entriesForDate(state, d);
+      if (entries.length) days++;
+      challenges += evaluateChallenges(d, { entries, goals: state.goals, water: state.water[d] ?? 0, burned: state.burned[d] ?? 0 }).filter((c) => c.done).length;
+    }
+    const list: ShareSource[] = [{ kind: "week", xp: g.week, days, challenges, streak: g.streak.current }];
+    list.push({ kind: "level", level: g.level.level, stage: t(STAGE_LABEL[LEW_STAGES[g.stage]]) });
+    if (g.streak.current >= 2) list.push({ kind: "streak", days: g.streak.current });
+    return list;
+  }
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
@@ -247,6 +269,9 @@ export function LewPet({ onBack, onScan, onCoach }: { onBack: () => void; onScan
         <span className="g-coins static">
           <Icon name="coin" size={18} strokeWidth={2.4} /> {num(g.coins)}
         </span>
+        <button className="gl-back pet-share" onClick={() => setCards(weekCards())} aria-label={t("share.cardTitle")}>
+          <Icon name="send" size={19} strokeWidth={2.4} />
+        </button>
       </header>
 
       <section className="pet-room">
@@ -320,6 +345,11 @@ export function LewPet({ onBack, onScan, onCoach }: { onBack: () => void; onScan
 
       <p className="muted small center pet-how">{t("game.howXp")}</p>
       {shop && <OutfitShop coins={g.coins} onClose={() => setShop(false)} />}
+      {cards && (
+        <Suspense fallback={null}>
+          <ShareCardSheet sources={cards} outfit={g.outfit} onClose={() => setCards(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -378,6 +408,7 @@ interface Win {
   mainMeals: number;
   challenges: ChallengeState[]; // challenges this food just finished
   challengesAllDone: boolean; // and with them, all three for today
+  todayChallenges: ChallengeState[]; // all of today's challenges, after this food
 }
 
 // Whether the celebration is on screen, so other pop-ups (new badges) wait until it closes.
@@ -430,6 +461,7 @@ export function CelebrationHost({ onShare }: { onShare?: (items: LogEntry[]) => 
         const justDone = chAfter.filter((c, i) => c.done && !chBefore[i].done);
         setWin({
           challenges: justDone,
+          todayChallenges: chAfter,
           challengesAllDone: justDone.length > 0 && chAfter.every((c) => c.done),
           meal: items[0].meal,
           items,
@@ -458,8 +490,11 @@ const CONFETTI = Array.from({ length: 30 }, (_, i) => ({
 function Celebration({ win, onClose, onShare }: { win: Win; onClose: () => void; onShare?: () => void }) {
   const { t, num } = useI18n();
   const challengeTitle = useChallengeTitle();
+  const outfit = useAppState().outfit;
+  const [cards, setCards] = useState<ShareSource[] | null>(null);
   const kcal = Math.round(sumNutrients(win.items).calories);
   const great = win.score === null || win.score >= 7;
+  const allChallengeTitles = win.todayChallenges.map(challengeTitle);
   const names = win.items.map((e) => e.name).join(", ");
   return createPortal(
     <div className="celebration game" role="dialog" aria-modal="true" aria-label={t("game.win.title", { meal: t(`meal.${win.meal}`) })}>
@@ -542,18 +577,36 @@ function Celebration({ win, onClose, onShare }: { win: Win; onClose: () => void;
           <button className="g-btn" style={{ ["--c" as string]: "var(--g-green)", ["--d" as string]: "var(--g-green-d)" }} onClick={onClose} autoFocus>
             {t("game.win.continue")}
           </button>
+          <button
+            className="g-btn ghost"
+            onClick={() => {
+              const list: ShareSource[] = [
+                { kind: "meal", meal: win.meal, items: win.items, score: win.score, photo: win.items.some((e) => e.photo) ? recentMealPhoto() ?? win.items.find((e) => e.photo)?.photo ?? null : null, great },
+              ];
+              if (win.levelUp) list.push({ kind: "level", level: win.levelUp, stage: t(STAGE_LABEL[LEW_STAGES[lewStage(win.levelUp)]]) });
+              if (win.challengesAllDone) list.push({ kind: "challenges", titles: allChallengeTitles });
+              setCards(list);
+            }}
+          >
+            <Icon name="image" size={18} /> {t("share.makeCard")}
+          </button>
           {onShare && (
             <button
-              className="g-btn ghost"
+              className="link cele-friends"
               onClick={() => {
                 onShare();
                 onClose();
               }}
             >
-              <Icon name="send" size={18} /> {t("game.win.share")}
+              <Icon name="send" size={16} /> {t("game.win.share")}
             </button>
           )}
         </div>
+        {cards && (
+          <Suspense fallback={null}>
+            <ShareCardSheet sources={cards} outfit={outfit} onClose={() => setCards(null)} />
+          </Suspense>
+        )}
       </div>
     </div>,
     document.body,

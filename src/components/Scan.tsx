@@ -16,6 +16,7 @@ import { HealthScoreCard } from "./HealthScore.tsx";
 import { draftItem, ItemEditor, type Draft } from "./ItemEditor.tsx";
 import { Icon } from "./Icon.tsx";
 import { Analyzing, CameraCapture } from "./Camera.tsx";
+import { rememberMealPhoto } from "../lib/shareCard.ts";
 
 type Phase =
   | { kind: "capture" }
@@ -105,6 +106,7 @@ export default function Scan({
       // Keep the thumbnail on the first item only so storage stays small.
       photo: i === 0 ? image.thumbnail : undefined,
     }));
+    rememberMealPhoto(image.dataUrl); // for the share card
     actions.addEntries(entries);
     onLogged();
   }

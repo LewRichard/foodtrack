@@ -9830,3 +9830,45 @@ select:focus {
 .cele-ch.all .ic {
   color: var(--g-sun-d);
 }
+
+/* Challenges fold away until tapped */
+.challenges {
+  gap: 0;
+}
+
+.challenges.open {
+  gap: 10px;
+}
+
+.ch-head {
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-family: var(--g-font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ch-chev {
+  flex-shrink: 0;
+  color: var(--text-2);
+  transition: transform 0.25s;
+}
+
+.challenges.open .ch-chev {
+  transform: rotate(180deg);
+}
+
+.challenges.open .ch-list,
+.challenges.open .ch-foot {
+  animation: ch-open 0.28s ease-out;
+}
+
+@keyframes ch-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
